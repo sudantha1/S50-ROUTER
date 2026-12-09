@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
@@ -29,6 +31,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -48,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -90,81 +94,90 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     Scaffold(
         containerColor = CyberColors.BgMain,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CyberColors.BgCard,
-                    titleContentColor = CyberColors.TextMain
-                ),
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "ZLT S50 PRO",
-                            color = if (selectedTab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        val live = routerState.isConnected
-                        StatusPill(
-                            text = routerState.statusText,
-                            dotColor = if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.Amber,
-                            textColor = if (live) CyberColors.GreenLight else if (routerState.isError) CyberColors.RedLight else CyberColors.TextMuted,
-                            bgColor = (if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.BorderHover).copy(alpha = 0.14f),
-                            borderColor = (if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.Border).copy(alpha = 0.4f)
-                        )
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = CyberColors.BgCard,
+                        titleContentColor = CyberColors.TextMain
+                    ),
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "ZLT S50 PRO",
+                                color = if (selectedTab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            )
+                            val live = routerState.isConnected
+                            StatusPill(
+                                text = routerState.statusText,
+                                dotColor = if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.Amber,
+                                textColor = if (live) CyberColors.GreenLight else if (routerState.isError) CyberColors.RedLight else CyberColors.TextMuted,
+                                bgColor = (if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.BorderHover).copy(alpha = 0.14f),
+                                borderColor = (if (live) CyberColors.Green else if (routerState.isError) CyberColors.Red else CyberColors.Border).copy(alpha = 0.4f)
+                            )
+                        }
+                    },
+                    actions = {
+                        TopIconBtn(Icons.Rounded.Refresh, "Refresh", CyberColors.TextSecondary) {
+                            if (selectedTab == AppTab.V2RAY) vm.refreshV2RayAll() else vm.manualRefreshRouter()
+                        }
+                        TopIconBtn(Icons.Rounded.Settings, "Login Settings", CyberColors.TextSecondary) {
+                            vm.openLoginDialog()
+                        }
+                        TopIconBtn(Icons.Rounded.PowerSettingsNew, "Reboot Router", CyberColors.RedLight) {
+                            showRebootDialog = true
+                        }
                     }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        if (selectedTab == AppTab.V2RAY) vm.refreshV2RayAll() else vm.manualRefreshRouter()
-                    }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = CyberColors.TextMain)
-                    }
-                    IconButton(onClick = { vm.openLoginDialog() }) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Login Settings", tint = CyberColors.TextMain)
-                    }
-                    IconButton(onClick = { showRebootDialog = true }) {
-                        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = "Reboot Router", tint = CyberColors.RedLight)
-                    }
-                }
-            )
+                )
+                HorizontalDivider(color = CyberColors.BorderSubtle)
+            }
         },
         bottomBar = {
-            NavigationBar(containerColor = CyberColors.BgCard) {
-                AppTab.entries.forEach { tab ->
-                    val icon = when (tab) {
-                        AppTab.DASHBOARD -> Icons.Rounded.Router
-                        AppTab.CLIENTS -> Icons.Rounded.Devices
-                        AppTab.SMS -> Icons.Rounded.Sms
-                        AppTab.V2RAY -> Icons.Rounded.VpnKey
-                    }
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { vm.selectTab(tab) },
-                        icon = {
-                            if (tab == AppTab.SMS && routerState.smsUnread > 0) {
-                                BadgedBox(badge = {
-                                    Badge(containerColor = CyberColors.Cyan, contentColor = Color(0xFF06131A)) {
-                                        Text("${routerState.smsUnread}")
+            Column {
+                HorizontalDivider(color = CyberColors.BorderSubtle)
+                NavigationBar(
+                    containerColor = CyberColors.BgCard,
+                    tonalElevation = 0.dp
+                ) {
+                    AppTab.entries.forEach { tab ->
+                        val icon = when (tab) {
+                            AppTab.DASHBOARD -> Icons.Rounded.Router
+                            AppTab.CLIENTS -> Icons.Rounded.Devices
+                            AppTab.SMS -> Icons.Rounded.Sms
+                            AppTab.V2RAY -> Icons.Rounded.VpnKey
+                        }
+                        val accent = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { vm.selectTab(tab) },
+                            icon = {
+                                if (tab == AppTab.SMS && routerState.smsUnread > 0) {
+                                    BadgedBox(badge = {
+                                        Badge(containerColor = CyberColors.Cyan, contentColor = Color(0xFF06131A)) {
+                                            Text("${routerState.smsUnread}")
+                                        }
+                                    }) {
+                                        Icon(icon, contentDescription = tab.label, modifier = Modifier.size(21.dp))
                                     }
-                                }) {
-                                    Icon(icon, contentDescription = tab.label)
+                                } else {
+                                    Icon(icon, contentDescription = tab.label, modifier = Modifier.size(21.dp))
                                 }
-                            } else {
-                                Icon(icon, contentDescription = tab.label)
-                            }
-                        },
-                        label = { Text(tab.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan,
-                            selectedTextColor = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan,
-                            indicatorColor = (if (tab == AppTab.V2RAY) CyberColors.Purple else CyberColors.Cyan).copy(alpha = 0.14f),
-                            unselectedIconColor = CyberColors.TextMuted,
-                            unselectedTextColor = CyberColors.TextMuted
+                            },
+                            label = { Text(tab.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = accent,
+                                selectedTextColor = accent,
+                                indicatorColor = accent.copy(alpha = 0.14f),
+                                unselectedIconColor = CyberColors.TextMuted,
+                                unselectedTextColor = CyberColors.TextMuted
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -233,6 +246,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         label = { Text("Username", fontSize = 12.sp) },
                         placeholder = { Text("user", fontSize = 12.sp) },
                         singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = cyberInputColors()
                     )
@@ -242,6 +256,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         label = { Text("Password", fontSize = 12.sp) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = cyberInputColors()
                     )
@@ -260,8 +275,8 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             confirmButton = {
                 Button(
                     onClick = { vm.saveCredentialsAndLogin(user, pass) },
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8))
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Blue)
                 ) {
                     Text("Save & Connect", color = Color.White, fontWeight = FontWeight.Bold)
                 }
@@ -298,5 +313,26 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TopIconBtn(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    desc: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(CyberColors.BgInner)
+                .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(18.dp))
+        }
     }
 }
