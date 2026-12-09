@@ -24,7 +24,7 @@ jobs:
           fi
       - name: Assemble signed release APK
         env:
-          KEYSTORE_FILE: app/release.jks
+          KEYSTORE_FILE: release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'android123' }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'zlts50' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android123' }}
