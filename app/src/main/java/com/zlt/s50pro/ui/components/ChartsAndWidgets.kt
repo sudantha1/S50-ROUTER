@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,16 +53,65 @@ import kotlin.math.sin
 fun CyberCard(
     modifier: Modifier = Modifier,
     borderColor: Color = CyberColors.Border,
-    contentPadding: Dp = 14.dp,
+    bgColor: Color = CyberColors.BgCard,
+    contentPadding: Dp = 15.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = CyberColors.BgCard,
+        shape = RoundedCornerShape(16.dp),
+        color = bgColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    icon: ImageVector,
+    iconTint: Color = CyberColors.Cyan,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(iconTint.copy(alpha = 0.12f))
+                    .border(1.dp, iconTint.copy(alpha = 0.25f), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Text(
+                text = title,
+                color = CyberColors.TextSecondary,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                maxLines = 1
+            )
+        }
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            trailing()
+        }
     }
 }
 
@@ -69,7 +120,7 @@ fun StatusPill(
     text: String,
     dotColor: Color,
     textColor: Color = CyberColors.TextMain,
-    bgColor: Color = Color(0xFF1C2331),
+    bgColor: Color = CyberColors.BgCardElevated,
     borderColor: Color = CyberColors.Border
 ) {
     Row(
@@ -83,7 +134,7 @@ fun StatusPill(
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
+                .size(6.5.dp)
                 .clip(CircleShape)
                 .background(dotColor)
         )
@@ -92,7 +143,8 @@ fun StatusPill(
             color = textColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -102,7 +154,7 @@ fun SignalBarsIndicator(
     level: Int,
     modifier: Modifier = Modifier,
     barWidth: Dp = 3.5.dp,
-    maxHeight: Dp = 15.dp
+    maxHeight: Dp = 16.dp
 ) {
     val clamped = level.coerceIn(0, 5)
     val activeColor = when {
@@ -124,7 +176,7 @@ fun SignalBarsIndicator(
                     .width(barWidth)
                     .height(maxHeight * frac)
                     .clip(RoundedCornerShape(1.5.dp))
-                    .background(if (idx < clamped) activeColor else Color(0xFF2B3548))
+                    .background(if (idx < clamped) activeColor else Color(0xFF263248))
             )
         }
     }
@@ -159,6 +211,7 @@ fun formatMbpsAuto(mbps: Float): Pair<String, String> {
 @Composable
 fun OoklaSpeedGauge(
     title: String,
+    icon: ImageVector,
     mbps: Float,
     colorStart: Color,
     colorEnd: Color,
@@ -176,40 +229,50 @@ fun OoklaSpeedGauge(
             isAntiAlias = true
             color = android.graphics.Color.parseColor("#64748B")
             textAlign = Paint.Align.CENTER
-            textSize = 24f
             isFakeBoldText = true
         }
     }
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(CyberColors.BgInner)
-            .border(1.dp, Color(0xFF1D2433), RoundedCornerShape(12.dp))
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = title,
-            color = colorEnd,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colorEnd,
+                modifier = Modifier.size(13.dp)
+            )
+            Text(
+                text = title,
+                color = colorEnd,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.7.sp
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(112.dp)
+                .height(106.dp)
         ) {
             val w = size.width
             val h = size.height
             val cx = w / 2f
             val cy = h * 0.74f
             val radius = minOf(w * 0.42f, h * 0.65f)
-            val strokePx = 10.dp.toPx()
+            val strokePx = 9.5.dp.toPx()
 
             val startDeg = 140f
             val sweepDeg = 260f
@@ -218,7 +281,7 @@ fun OoklaSpeedGauge(
 
             // Track arc
             drawArc(
-                color = Color(0xFF1E2738),
+                color = Color(0xFF1A2336),
                 startAngle = startDeg,
                 sweepAngle = sweepDeg,
                 useCenter = false,
@@ -241,7 +304,7 @@ fun OoklaSpeedGauge(
             }
 
             // Scale labels
-            labelPaint.textSize = 9.sp.toPx()
+            labelPaint.textSize = 8.5.sp.toPx()
             GAUGE_STOPS.forEachIndexed { idx, stop ->
                 val deg = startDeg + (idx.toFloat() / (GAUGE_STOPS.size - 1)) * sweepDeg
                 val rad = deg * (PI / 180.0)
@@ -258,7 +321,7 @@ fun OoklaSpeedGauge(
                 color = Color(0xFFF8FAFC),
                 start = Offset(cx, cy),
                 end = Offset(tipX, tipY),
-                strokeWidth = 2.6.dp.toPx(),
+                strokeWidth = 2.4.dp.toPx(),
                 cap = StrokeCap.Round
             )
             drawCircle(color = colorEnd, radius = 4.5.dp.toPx(), center = Offset(cx, cy))
@@ -267,13 +330,14 @@ fun OoklaSpeedGauge(
         Text(
             text = valText,
             color = colorEnd,
-            fontSize = 20.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.ExtraBold
         )
         Text(
             text = unitText,
             color = CyberColors.TextMuted,
-            fontSize = 11.sp
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium
         )
     }
 }
@@ -324,7 +388,7 @@ fun SparklineChart(
         drawPath(
             path = fillPath,
             brush = Brush.verticalGradient(
-                colors = listOf(lineColor.copy(alpha = 0.28f), Color.Transparent),
+                colors = listOf(lineColor.copy(alpha = 0.25f), Color.Transparent),
                 startY = 0f,
                 endY = h
             )
@@ -380,14 +444,13 @@ fun MultiAreaChart(
         axisPaint.textSize = 9.5.sp.toPx()
         timePaint.textSize = 9.5.sp.toPx()
 
-        // Horizontal grid & Y labels
         val steps = 4
         for (i in 0..steps) {
             val frac = i.toFloat() / steps
             val y = padT + frac * plotH
             val v = yAxisMax - frac * (yAxisMax - yAxisMin)
             drawLine(
-                color = Color(0xFF94A3B8).copy(alpha = 0.12f),
+                color = Color(0xFF94A3B8).copy(alpha = 0.1f),
                 start = Offset(padL, y),
                 end = Offset(padL + plotW, y),
                 strokeWidth = 1.dp.toPx()
@@ -400,7 +463,6 @@ fun MultiAreaChart(
             )
         }
 
-        // Time labels
         if (timeLabels.isNotEmpty()) {
             val idxs = when {
                 timeLabels.size < 8 -> listOf(0)
@@ -419,7 +481,6 @@ fun MultiAreaChart(
             }
         }
 
-        // Draw each series
         series.forEach { s ->
             if (s.data.size < 2) return@forEach
             val range = (s.maxVal - s.minVal).takeIf { it > 0f } ?: 1f
@@ -450,7 +511,7 @@ fun MultiAreaChart(
             drawPath(
                 path = fillPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(s.color.copy(alpha = 0.25f), Color.Transparent),
+                    colors = listOf(s.color.copy(alpha = 0.22f), Color.Transparent),
                     startY = padT,
                     endY = padT + plotH
                 )
