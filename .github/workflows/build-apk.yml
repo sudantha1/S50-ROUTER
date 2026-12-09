@@ -41,7 +41,7 @@ jobs:
           import pathlib
           lines = pathlib.Path('build-output.log').read_text(errors='replace').splitlines()
           hits = [line.strip() for line in lines if any(token in line for token in (' e: ', 'error:', 'What went wrong:', 'Execution failed for task', 'Unresolved reference', 'Expecting ', 'requires', 'compileSdk', 'compiled against', 'minCompileSdk', 'AAR metadata'))]
-          for line in (hits or lines[-25:])[-30:]:
+          for line in (hits + lines[-35:])[-45:]:
               safe = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:900]
               print(f'::error title=Gradle diagnostic::{safe}')
           PY
