@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer neon ring -->
+    <path
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#22D3EE"
+        android:fillColor="#00000000" />
+
+    <!-- Top proxy/signal arc -->
+    <path
+        android:pathData="M36,41 C45,32 63,32 72,41"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeColor="#A855F7"
+        android:fillColor="#00000000" />
+
+    <!-- 5-Bar LTE Signal Meter -->
+    <path android:fillColor="#22D3EE" android:pathData="M34,62 h5 v10 h-5 z" />
+    <path android:fillColor="#22D3EE" android:pathData="M42.5,57 h5 v15 h-5 z" />
+    <path android:fillColor="#38BDF8" android:pathData="M51,51 h5 v21 h-5 z" />
+    <path android:fillColor="#818CF8" android:pathData="M59.5,45 h5 v27 h-5 z" />
+    <path android:fillColor="#A855F7" android:pathData="M68,39 h5 v33 h-5 z" />
+
+    <!-- Bottom glowing base line -->
+    <path
+        android:pathData="M33,76 h42"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#10B981" />
+</vector>
