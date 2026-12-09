@@ -13,13 +13,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -42,6 +55,7 @@ import com.zlt.s50pro.data.BlockedEntry
 import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.data.WifiClient
 import com.zlt.s50pro.ui.components.CyberCard
+import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.theme.CyberColors
 import java.util.Locale
 
@@ -55,7 +69,7 @@ fun ClientsScreen(
     var bandFilter by remember { mutableStateOf("ALL") }
     var manualMac by remember { mutableStateOf("") }
     var manualRemark by remember { mutableStateOf("") }
-    var manualSubcmd by remember { mutableStateOf("1") } // "1" = 2.4G, "0" = 5G
+    var manualSubcmd by remember { mutableStateOf("1") }
     var pendingBlock by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
     val filteredClients = remember(state.clients, bandFilter) {
@@ -66,7 +80,7 @@ fun ClientsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (state.clientActionMsg.isNotEmpty()) {
@@ -74,10 +88,10 @@ fun ClientsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(CyberColors.Cyan.copy(alpha = 0.1f))
-                        .border(1.dp, CyberColors.Cyan.copy(alpha = 0.3f), RoundedCornerShape(9.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .border(1.dp, CyberColors.Cyan.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                 ) {
                     Text(
                         text = state.clientActionMsg,
@@ -92,30 +106,25 @@ fun ClientsScreen(
         // Connected Wi-Fi Clients Card
         item {
             CyberCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "CONNECTED CLIENTS (${filteredClients.size})",
-                        color = CyberColors.TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("ALL", "2.4G", "5G").forEach { tab ->
-                            FilterChipPill(
-                                label = tab,
-                                selected = bandFilter == tab,
-                                onClick = { bandFilter = tab }
-                            )
-                        }
+                SectionHeader(
+                    title = "CONNECTED CLIENTS (${filteredClients.size})",
+                    icon = Icons.Rounded.Devices,
+                    iconTint = CyberColors.Cyan
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("ALL" to "All Bands", "2.4G" to "2.4 GHz", "5G" to "5 GHz").forEach { (key, lbl) ->
+                        FilterChipPill(
+                            label = lbl,
+                            selected = bandFilter == key,
+                            onClick = { bandFilter = key }
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 if (filteredClients.isEmpty()) {
                     Text(
@@ -125,7 +134,7 @@ fun ClientsScreen(
                         modifier = Modifier.padding(vertical = 14.dp)
                     )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         filteredClients.forEach { client ->
                             ClientRowItem(
                                 client = client,
@@ -142,56 +151,53 @@ fun ClientsScreen(
 
         // Blocked List (CMD 278 Blacklist) Card
         item {
-            CyberCard(borderColor = CyberColors.Red.copy(alpha = 0.35f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "BLOCKED LIST (${state.blockedEntries.size})",
-                        color = CyberColors.RedLight,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp
-                    )
-                    Button(
-                        onClick = onSyncBlacklist,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C2331))
-                    ) {
-                        Text("↻ Sync", color = CyberColors.TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            CyberCard(borderColor = CyberColors.Red.copy(alpha = 0.32f)) {
+                SectionHeader(
+                    title = "BLOCKED LIST (${state.blockedEntries.size})",
+                    icon = Icons.Rounded.Shield,
+                    iconTint = CyberColors.RedLight,
+                    trailing = {
+                        Button(
+                            onClick = onSyncBlacklist,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
+                        ) {
+                            Icon(Icons.Rounded.Sync, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Sync", color = CyberColors.TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                }
+                )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RuleBadge("2.4G: ${state.filter24Mode.uppercase(Locale.US)}", state.filter24Mode == "deny")
                     RuleBadge("5G: ${state.filter5Mode.uppercase(Locale.US)}", state.filter5Mode == "deny")
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Manual Block MAC Form
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(CyberColors.BgInner)
-                        .border(1.dp, CyberColors.Border, RoundedCornerShape(10.dp))
-                        .padding(10.dp),
+                        .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("MANUAL BLOCK MAC", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("MANUAL BLOCK MAC", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
 
                     OutlinedTextField(
                         value = manualMac,
                         onValueChange = { manualMac = it },
-                        placeholder = { Text("MAC (e.g. 82:C5:6F:97:04:C0)", fontSize = 12.sp) },
+                        placeholder = { Text("MAC Address (XX:XX:XX:XX:XX:XX)", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
                         colors = cyberInputColors()
                     )
 
@@ -201,6 +207,7 @@ fun ClientsScreen(
                         placeholder = { Text("Device Name / Remark (optional)", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
                         colors = cyberInputColors()
                     )
 
@@ -210,8 +217,8 @@ fun ClientsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChipPill("2.4GHz", manualSubcmd == "1") { manualSubcmd = "1" }
-                            FilterChipPill("5GHz", manualSubcmd == "0") { manualSubcmd = "0" }
+                            FilterChipPill("2.4 GHz", manualSubcmd == "1") { manualSubcmd = "1" }
+                            FilterChipPill("5 GHz", manualSubcmd == "0") { manualSubcmd = "0" }
                         }
                         Button(
                             onClick = {
@@ -219,24 +226,26 @@ fun ClientsScreen(
                                     pendingBlock = Triple(manualMac.trim(), manualRemark.trim(), manualSubcmd)
                                 }
                             },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.25f))
+                            shape = RoundedCornerShape(9.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.22f))
                         ) {
-                            Text("+ Block MAC", color = CyberColors.RedLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Block MAC", color = CyberColors.RedLight, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = CyberColors.Border)
+                HorizontalDivider(color = CyberColors.BorderSubtle)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 if (state.blockedEntries.isEmpty()) {
                     Text(
-                        text = "No blocked devices found in 2.4GHz or 5GHz blacklist.",
+                        text = "No blocked devices in 2.4GHz or 5GHz blacklist.",
                         color = CyberColors.TextMuted,
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 10.dp)
+                        modifier = Modifier.padding(vertical = 8.dp)
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -294,10 +303,11 @@ private fun ClientRowItem(client: WifiClient, onBlockClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(CyberColors.BgInner)
-            .border(1.dp, Color(0xFF1D2433), RoundedCornerShape(10.dp))
-            .padding(11.dp)
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -306,45 +316,91 @@ private fun ClientRowItem(client: WifiClient, onBlockClick: () -> Unit) {
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text(
-                    text = client.host,
-                    color = CyberColors.TextMain,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                BandBadge(client.band, is5g)
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(CyberColors.BgCardElevated),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Smartphone,
+                        contentDescription = null,
+                        tint = if (is5g) CyberColors.PurpleLight else CyberColors.Cyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (client.host == "*") "Unknown Device" else client.host,
+                            color = CyberColors.TextMain,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        BandBadge(client.band, is5g)
+                    }
+                    Text(
+                        text = client.ip,
+                        color = CyberColors.Cyan,
+                        fontSize = 11.5.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Button(
                 onClick = onBlockClick,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                shape = RoundedCornerShape(7.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.2f))
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.18f))
             ) {
+                Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Text("Block", color = CyberColors.RedLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider(color = CyberColors.BorderSubtle)
 
-        Text(
-            text = "IP: ${client.ip} · MAC: ${client.mac}",
-            color = CyberColors.TextMuted,
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace
-        )
-
-        val rssiStr = if (client.rssi.isNotEmpty()) "${client.rssi} dBm" else "-"
-        Text(
-            text = "SSID: ${client.ssid} · RSSI: $rssiStr · ↑${formatLinkRate(client.txRate)} ↓${formatLinkRate(client.rxRate)}",
-            color = CyberColors.TextMuted,
-            fontSize = 11.sp
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = client.mac,
+                color = CyberColors.TextMuted,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (client.rssi.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(12.dp))
+                        Text("${client.rssi} dBm", color = CyberColors.TextSecondary, fontSize = 10.5.sp)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.PurpleLight, modifier = Modifier.size(11.dp))
+                    Text(formatLinkRate(client.txRate), color = CyberColors.TextSecondary, fontSize = 10.5.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.Cyan, modifier = Modifier.size(11.dp))
+                    Text(formatLinkRate(client.rxRate), color = CyberColors.TextSecondary, fontSize = 10.5.sp)
+                }
+            }
+        }
     }
 }
 
@@ -353,10 +409,10 @@ private fun BlockedRowItem(entry: BlockedEntry, onUnblock: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(CyberColors.BgInner)
-            .border(1.dp, Color(0xFF1D2433), RoundedCornerShape(10.dp))
-            .padding(11.dp),
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(11.dp))
+            .padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -385,10 +441,12 @@ private fun BlockedRowItem(entry: BlockedEntry, onUnblock: () -> Unit) {
 
         Button(
             onClick = onUnblock,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-            shape = RoundedCornerShape(7.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Green.copy(alpha = 0.2f))
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Green.copy(alpha = 0.18f))
         ) {
+            Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(14.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text("Unblock", color = CyberColors.GreenLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -404,7 +462,7 @@ private fun BandBadge(text: String, is5g: Boolean) {
             .border(1.dp, c.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        Text(text, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = c, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
     }
 }
 
@@ -416,27 +474,27 @@ private fun RuleBadge(text: String, active: Boolean) {
             .clip(RoundedCornerShape(6.dp))
             .background(c.copy(alpha = 0.14f))
             .border(1.dp, c.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
-        Text(text, color = c, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val border = if (selected) CyberColors.Cyan.copy(alpha = 0.5f) else CyberColors.Border
-    val bg = if (selected) CyberColors.Cyan.copy(alpha = 0.15f) else CyberColors.BgInner
+    val bg = if (selected) CyberColors.Cyan.copy(alpha = 0.14f) else CyberColors.BgInner
     val txt = if (selected) CyberColors.Cyan else CyberColors.TextMuted
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(7.dp))
+            .border(1.dp, border, RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .padding(horizontal = 11.dp, vertical = 6.dp)
     ) {
-        Text(label, color = txt, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = txt, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
     }
 }
 
