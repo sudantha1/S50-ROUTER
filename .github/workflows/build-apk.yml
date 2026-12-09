@@ -28,7 +28,23 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'android123' }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'zlts50' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android123' }}
-        run: ./gradlew assembleRelease
+        run: |
+          set +e
+          ./gradlew assembleRelease --stacktrace > build-output.log 2>&1
+          result=$?
+          cat build-output.log
+          exit "$result"
+      - name: Report Gradle diagnostics
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          lines = pathlib.Path('build-output.log').read_text(errors='replace').splitlines()
+          hits = [line.strip() for line in lines if any(token in line for token in (' e: ', 'error:', 'What went wrong:', 'Execution failed for task', 'Unresolved reference', 'Expecting '))]
+          for line in (hits or lines[-25:])[-30:]:
+              safe = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:900]
+              print(f'::error title=Gradle diagnostic::{safe}')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: ZLT-S50-Pro-Release-APK
