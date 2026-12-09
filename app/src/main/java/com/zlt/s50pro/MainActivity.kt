@@ -45,7 +45,84 @@ class RouterApi {
 @Composable private fun BoxCard(title:String,content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxWidth().background(SUR,RoundedCornerShape(14.dp)).border(1.dp,BORDER,RoundedCornerShape(14.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Text(title.uppercase(),color=CYAN,fontSize=12.sp,fontWeight=FontWeight.Bold);content()}}
 @Composable private fun Metric(label:String,value:String,color:Color=CYAN){Column(Modifier.width(110.dp).background(INNER,RoundedCornerShape(9.dp)).padding(10.dp)){Text(label,color=Color.Gray,fontSize=9.sp);Text(value.ifBlank{"—"},color=color,fontWeight=FontWeight.Bold,fontSize=18.sp)}}
 @Composable private fun Dash(a:JSONObject,b:JSONObject,s:JSONObject,bands:Set<Int>,toggle:(Int)->Unit,save:()->Unit){BoxCard("Live telemetry") {Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("SINR",b.optString("SINR"));Metric("RSRP",b.optString("RSRP"),PURPLE)};Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("RSRQ",b.optString("RSRQ"));Metric("CPU",s.optString("cpu_usage"),AMBER)};Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Download",a.optString("dlSpeed"));Metric("Upload",a.optString("ulSpeed"),PURPLE)};Text("WAN ${a.optString("wan_ip")} · uptime ${a.optString("uptime")}",color=Color.LightGray,fontSize=12.sp);Text("PCI ${b.optString("PCI")} · Cell ${b.optString("CELL_ID")} · Band ${b.optString("currentband")} · CA ${b.optString("CA_COMBINATION")}",color=Color.Gray,fontSize=11.sp);Text("Memory ${s.optString("memoryFree")} · Firmware ${s.optString("real_fwversion")}",color=Color.Gray,fontSize=11.sp)};BoxCard("4G BAND LOCK") {Row {listOf(1,3,5,8,38,40,41).forEach{n->Row(verticalAlignment=Alignment.CenterVertically){Checkbox(n in bands,{toggle(n)},colors=CheckboxDefaults.colors(checkedColor=CYAN));Text("B$n",color=Color.White,fontSize=10.sp)}}};Button(onClick=save){Text("Apply bands")}}}
-@Composable private fun ClientScreen(clients:List<Pair<JSONObject,String>>,scope:kotlinx.coroutines.CoroutineScope,api:RouterApi,toast:(String)->Unit){BoxCard("Connected Wi-Fi clients") {clients.forEach{(j,band)->val ar=j.optJSONArray(if(band=="2.4G")"wlan24g_wifi_info" else "wlan5g_wifi_info")?:JSONArray();(0 until ar.length()).forEach{i->val c=ar.optJSONObject(i)?:JSONObject();Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(c.optString("user","Device"),color=Color.White);Text("$band · ${c.optString("ip")} · ${c.optString("mac")}",color=Color.Gray,fontSize=10.sp);Text("${c.optString("ssid")} · RSSI ${c.optString("rssi")} · tx ${c.optString("txrate")} rx ${c.optString("rxrate")}",color=CYAN,fontSize=10.sp)};TextButton(onClick={scope.launch{try{val sub=if(band=="2.4G")"1" else "0";val old=api.cmd(JSONObject().put("cmd",278).put("method","GET").put("subcmd",sub)).optJSONObject("datas")?:JSONObject();val list=old.optJSONArray("maclist")?:JSONArray();val next=JSONArray();for(k in 0 until list.length())next.put(list.getJSONObject(k));next.put(JSONObject().put("mac",c.optString("mac")).put("remarks",c.optString("user")));api.cmd(JSONObject().put("cmd",278).put("method","POST").put("subcmd",sub).put("macfilter","deny").put("maclist",next));toast("Blocked ${c.optString("mac")}")}catch(e:Exception){toast(e.message?:"Block failed")}}}){Text("Block",color=RED)}}}};BoxCard("Blacklist / manual block") {var mac by remember{mutableStateOf("")};Field("Manual MAC address",mac){mac=it};Button(onClick={scope.launch{try{val r=api.cmd(JSONObject().put("cmd",278).put("method","GET").put("subcmd","1"));val d=r.optJSONObject("datas")?:JSONObject();val old=d.optJSONArray("maclist")?:JSONArray();val next=JSONArray();for(i in 0 until old.length())next.put(old.get(i));next.put(JSONObject().put("mac",mac).put("remarks","Manual"));api.cmd(JSONObject().put("cmd",278).put("method","POST").put("subcmd","1").put("macfilter","deny").put("maclist",next));toast("MAC blocked")}catch(e:Exception){toast(e.message?:"Failed")}}}){Text("Block MAC")};Text("Blacklist is stored on the router; entries can be reviewed using the router admin interface.",color=Color.Gray,fontSize=10.sp)}}
-@Composable private fun SmsScreen(scope:kotlinx.coroutines.CoroutineScope,api:RouterApi,update:(String)->Unit,result:String,phone:(String)->Unit,number:String,sms:(String)->Unit,text:String){var box by remember{mutableIntStateOf(0)};var page by remember{mutableIntStateOf(1)};BoxCard("SMS center") {Row{TextButton(onClick={box=0}){Text("Inbox",color=CYAN)};TextButton(onClick={box=1}){Text("Outbox",color=CYAN)};TextButton(onClick={page=(page-1).coerceAtLeast(1)}){Text("‹",color=CYAN)};Text("Page $page",Modifier.padding(top=12.dp),color=Color.White);TextButton(onClick={page++}){Text("›",color=CYAN)}};Row{TextButton(onClick={scope.launch{runCatching{api.cmd(JSONObject().put("cmd",12).put("method","GET").put("page_num",page).put("subcmd",box)).let{update(it.optString("sms_list",it.toString()))}}}){Text("Load",color=CYAN)};TextButton(onClick={scope.launch{runCatching{api.cmd(JSONObject().put("cmd",12).put("method","POST").put("index","READ ALL"))}.onSuccess{update("Marked all read")}}}){Text("Mark all read",color=CYAN)}};Text(result,color=Color.LightGray,fontSize=11.sp);TextButton(onClick={scope.launch{runCatching{api.cmd(JSONObject().put("cmd",14).put("method","POST").put("index","DELETE ALL").put("subcmd",box))}.onSuccess{update("Deleted all")}}}){Text("Delete all",color=RED)}};BoxCard("New SMS") {Field("Phone number",number,phone);Field("Message",text,sms);Button(onClick={scope.launch{val b=android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP);runCatching{api.cmd(JSONObject().put("cmd",13).put("method","POST").put("phoneNo",number).put("content",b))}.onSuccess{update("SMS sent")}.onFailure{update(it.message?:"Send failed")}}}){Text("Send")}}}
+@Composable private fun ClientScreen(clients:List<Pair<JSONObject,String>>,scope:kotlinx.coroutines.CoroutineScope,api:RouterApi,toast:(String)->Unit){
+ BoxCard("Connected Wi-Fi clients") {
+  clients.forEach { (root,band) ->
+   val array=root.optJSONArray(if(band=="2.4G") "wlan24g_wifi_info" else "wlan5g_wifi_info") ?: JSONArray()
+   for(i in 0 until array.length()) {
+    val c=array.optJSONObject(i) ?: JSONObject()
+    Row(verticalAlignment=Alignment.CenterVertically) {
+     Column(Modifier.weight(1f)) {
+      Text(c.optString("user","Device"),color=Color.White)
+      Text("$band · ${c.optString("ip")} · ${c.optString("mac")}",color=Color.Gray,fontSize=10.sp)
+      Text("${c.optString("ssid")} · RSSI ${c.optString("rssi")} · tx ${c.optString("txrate")} rx ${c.optString("rxrate")}",color=CYAN,fontSize=10.sp)
+     }
+     TextButton(onClick={ scope.launch {
+      try {
+       val sub=if(band=="2.4G") "1" else "0"
+       val old=api.cmd(JSONObject().put("cmd",278).put("method","GET").put("subcmd",sub)).optJSONObject("datas") ?: JSONObject()
+       val previous=old.optJSONArray("maclist") ?: JSONArray(); val next=JSONArray()
+       for(k in 0 until previous.length()) next.put(previous.getJSONObject(k))
+       next.put(JSONObject().put("mac",c.optString("mac")).put("remarks",c.optString("user")))
+       api.cmd(JSONObject().put("cmd",278).put("method","POST").put("subcmd",sub).put("macfilter","deny").put("maclist",next))
+       toast("Blocked ${c.optString("mac")}")
+      } catch(e:Exception) { toast(e.message ?: "Block failed") }
+     } }) { Text("Block",color=RED) }
+    }
+   }
+  }
+ }
+ BoxCard("Blacklist / manual block") {
+  var mac by remember { mutableStateOf("") }
+  Field("Manual MAC address",mac) { mac=it }
+  Button(onClick={ scope.launch {
+   try {
+    val old=api.cmd(JSONObject().put("cmd",278).put("method","GET").put("subcmd","1")).optJSONObject("datas") ?: JSONObject()
+    val previous=old.optJSONArray("maclist") ?: JSONArray(); val next=JSONArray()
+    for(i in 0 until previous.length()) next.put(previous.get(i))
+    next.put(JSONObject().put("mac",mac).put("remarks","Manual"))
+    api.cmd(JSONObject().put("cmd",278).put("method","POST").put("subcmd","1").put("macfilter","deny").put("maclist",next))
+    toast("MAC blocked")
+   } catch(e:Exception) { toast(e.message ?: "Failed") }
+  } }) { Text("Block MAC") }
+  Text("Blacklist entries are managed on the router.",color=Color.Gray,fontSize=10.sp)
+ }
+}
+
+@Composable private fun SmsScreen(scope:kotlinx.coroutines.CoroutineScope,api:RouterApi,update:(String)->Unit,result:String,phone:(String)->Unit,number:String,sms:(String)->Unit,text:String){
+ var box by remember { mutableIntStateOf(0) }; var page by remember { mutableIntStateOf(1) }
+ BoxCard("SMS center") {
+  Row {
+   TextButton(onClick={box=0}) { Text("Inbox",color=CYAN) }
+   TextButton(onClick={box=1}) { Text("Outbox",color=CYAN) }
+   TextButton(onClick={page=(page-1).coerceAtLeast(1)}) { Text("‹",color=CYAN) }
+   Text("Page $page",Modifier.padding(top=12.dp),color=Color.White)
+   TextButton(onClick={page++}) { Text("›",color=CYAN) }
+  }
+  Row {
+   TextButton(onClick={ scope.launch {
+    try { val r=api.cmd(JSONObject().put("cmd",12).put("method","GET").put("page_num",page).put("subcmd",box)); update(r.optString("sms_list",r.toString())) }
+    catch(e:Exception) { update(e.message ?: "Load failed") }
+   } }) { Text("Load",color=CYAN) }
+   TextButton(onClick={ scope.launch {
+    try { api.cmd(JSONObject().put("cmd",12).put("method","POST").put("index","READ ALL")); update("Marked all read") }
+    catch(e:Exception) { update(e.message ?: "Failed") }
+   } }) { Text("Mark all read",color=CYAN) }
+  }
+  Text(result,color=Color.LightGray,fontSize=11.sp)
+  TextButton(onClick={ scope.launch {
+   try { api.cmd(JSONObject().put("cmd",14).put("method","POST").put("index","DELETE ALL").put("subcmd",box)); update("Deleted all") }
+   catch(e:Exception) { update(e.message ?: "Failed") }
+  } }) { Text("Delete all",color=RED) }
+ }
+ BoxCard("New SMS") {
+  Field("Phone number",number) { phone(it) }
+  Field("Message",text) { sms(it) }
+  Button(onClick={ scope.launch {
+   try { val encoded=android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8),android.util.Base64.NO_WRAP); api.cmd(JSONObject().put("cmd",13).put("method","POST").put("phoneNo",number).put("content",encoded)); update("SMS sent") }
+   catch(e:Exception) { update(e.message ?: "Send failed") }
+  } }) { Text("Send") }
+ }
+}
 @Composable private fun V2Screen(scope:kotlinx.coroutines.CoroutineScope,api:RouterApi,s:JSONObject,ip:JSONObject,ping:String,profiles:String,logs:List<String>,log:(String)->Unit,setLink:(String)->Unit,link:String,setName:(String)->Unit,name:String){val running=s.optString("xray")=="running";val udp=s.optString("udp")=="1";BoxCard("V2Ray · Xray") {Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("STATUS",if(running)"Connected" else s.optString("xray","—"),if(running)GREEN else RED);Metric("TUNNEL",if(running&&!udp)"TCP Only" else s.optString("tun2socks","—"),if(running&&!udp)AMBER else CYAN)};Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("IP / COUNTRY",ip.optString("ip")+" / "+ip.optString("country"));Metric("PING",ping,AMBER)};Text("${s.optString("protocol")} · ${s.optString("network")} · ${s.optString("server")}",color=Color.Gray,fontSize=10.sp);Row{listOf("start","stop","restart","ping").forEach{a->TextButton(onClick={scope.launch{runCatching{api.v2(a)}.onSuccess{log("$a: $it")}.onFailure{log(it.message?:"Error")}}}){Text(a.uppercase(),color=CYAN,fontSize=10.sp)}}};Row(verticalAlignment=Alignment.CenterVertically){Text("UDP",color=Color.White);Switch(udp,{v->scope.launch{runCatching{api.v2(if(v)"udp_on" else "udp_off")}.onFailure{log(it.message?:"Failed")}}})};Row{Text("Auto-start ${s.optString("autostart")}",color=Color.White);TextButton(onClick={scope.launch{runCatching{api.v2(if(s.optString("autostart")=="1")"autostart_off" else "autostart_on")}.onSuccess{log("Auto-start changed")}}}){Text("Toggle",color=CYAN)}}};BoxCard("Import profile") {Field("Name",name,setName);Field("Paste vless://, vmess:// or trojan:// link",link){setLink(it);if(it.contains('#'))setName(it.substringAfter('#'))};Button(onClick={scope.launch{runCatching{api.v2("apply",mapOf("name" to name),link)}.onSuccess{log("Profile imported")}.onFailure{log(it.message?:"Import failed")}}}){Text("Apply")}};BoxCard("Saved profiles") {Text(profiles.take(1500),color=Color.LightGray,fontSize=10.sp)};BoxCard("Activity log") {logs.takeLast(10).forEach{Text("› $it",color=Color.Gray,fontSize=11.sp)}}}
 @Composable private fun Field(label:String,value:String,onValue:(String)->Unit){Column(Modifier.fillMaxWidth().padding(vertical=4.dp)){Text(label,color=Color.Gray,fontSize=10.sp);BasicTextField(value,onValue,Modifier.fillMaxWidth().background(INNER,RoundedCornerShape(8.dp)).padding(10.dp),textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=14.sp),decorationBox={inner->if(value.isEmpty())Text(label,color=Color.DarkGray);inner()})}}
