@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZLT S50 Pro · V2Ray Control</title>
+  <style>
+    :root {
+      --bg-main: #0d1117;
+      --bg-card: #141923;
+      --bg-card-inner: #0f131c;
+      --border: #222a3a;
+      --border-hover: #334155;
+      --text-main: #e6edf3;
+      --text-muted: #7d8590;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* Top Navbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin-left: 4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #1c2331;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .pill.live {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+    .pill.live .dot {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .pill.err {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+    .pill.err .dot { background: #ef4444; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select.ctrl, button.btn, a.btn, input.ctrl-input, textarea.ctrl-input {
+      background: #1c2331;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    input.ctrl-input, textarea.ctrl-input {
+      width: 100%;
+      font-weight: 500;
+      background: var(--bg-main);
+      padding: 9px 11px;
+    }
+    textarea.ctrl-input {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    input.ctrl-input:focus, textarea.ctrl-input:focus { border-color: var(--purple); }
+    select.ctrl, button.btn, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button.btn:hover, a.btn:hover, select.ctrl:hover {
+      border-color: var(--border-hover);
+      background: #232c3d;
+    }
+    button.btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    button.btn-primary, a.btn-primary {
+      background: #6d28d9;
+      border-color: #7c3aed;
+      color: #fff;
+    }
+    button.btn-primary:hover, a.btn-primary:hover { background: #7c3aed; }
+    button.btn-cyan {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.4);
+      color: var(--cyan);
+    }
+    button.btn-cyan:hover { background: rgba(34, 211, 238, 0.25); color: #fff; }
+    button.btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    button.btn-success:hover { background: rgba(16, 185, 129, 0.3); color: #fff; }
+    button.btn-amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+    button.btn-amber:hover { background: rgba(245, 158, 11, 0.28); color: #fff; }
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    button.btn-danger:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+    button.btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
+
+    /* Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Row 1: 4 KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 126px;
+    }
+    .kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 8px 0 4px;
+      letter-spacing: -0.3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .spark-wrap {
+      margin: 8px -16px -16px;
+      height: 44px;
+    }
+    .spark-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .c-good { color: #34d399; }
+    .c-fair { color: #fbbf24; }
+    .c-weak { color: #f87171; }
+    .c-cyan { color: var(--cyan); }
+    .c-purple { color: #c084fc; }
+
+    /* Row 2: Main 2-Column Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Key-Value Status List */
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--bg-card-inner);
+      border: 1px solid #1d2433;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .kv-row .k { color: var(--text-muted); font-weight: 500; }
+    .kv-row .v { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #2b3548;
+      border-radius: 20px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: #10b981; }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Control Buttons Grid */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .ctrl-grid button {
+      padding: 10px 8px;
+      font-size: 12.5px;
+    }
+
+    /* Activity Log */
+    .log-box {
+      background: #0a0e14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #94a3b8;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .log-entry { margin-bottom: 3px; }
+    .log-entry .t { color: #64748b; margin-right: 6px; }
+    .log-entry.ok .m { color: #34d399; }
+    .log-entry.err .m { color: #f87171; }
+    .log-entry.info .m { color: var(--cyan); }
+
+    /* Import Form */
+    .import-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .import-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .import-hint code {
+      background: #1c2331;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #c084fc;
+      font-size: 11px;
+    }
+    .import-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .import-row input { flex: 1; }
+
+    /* Profiles List */
+    .profiles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .profile-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .profile-item:hover { border-color: var(--border-hover); }
+    .profile-item.active {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.05);
+    }
+    .profile-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .profile-name {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .profile-server {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: Consolas, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .profile-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tag-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #1c2331;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .tag.t-proto { color: #c084fc; border-color: rgba(168, 85, 247, 0.35); background: rgba(168, 85, 247, 0.12); }
+    .tag.t-net { color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.1); }
+    .tag.t-sec { color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.1); }
+    .tag.t-active { color: #34d399; border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.18); }
+
+    @media (max-width: 1050px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .main-grid { grid-template-columns: 1fr; }
+      .ctrl-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">ZLT S50 PRO</div>
+      <nav class="nav-tabs">
+        <a href="dashboard.html" class="btn" style="padding: 5px 11px;">📡 Router</a>
+        <a href="v2ray.html" class="btn btn-primary" style="padding: 5px 11px;">🚀 V2Ray</a>
+      </nav>
+      <div id="v2StatusPill" class="pill"><span class="dot"></span><span id="v2StatusText">Connecting...</span></div>
+    </div>
+
+    <div class="top-actions">
+      <select id="pollSelect" class="ctrl" title="Status Poll Interval">
+        <option value="2000">2s Poll</option>
+        <option value="3000" selected>3s Poll</option>
+        <option value="5000">5s Poll</option>
+      </select>
+      <button id="refreshAllBtn" class="btn">↻ Refresh</button>
+      <a href="http://192.168.8.1:90" target="_blank" class="btn btn-cyan" title="Open Original Port 90 Panel">↗ Port 90 Panel</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Row 1: 4 Service KPIs -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-head"><span>Xray Core</span><span id="watchdogLbl">Watchdog: -</span></div>
+        <div id="xrayVal" class="kpi-val">-</div>
+        <div id="runtimeSub" class="kpi-sub">Runtime: -</div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-head"><span>Tunnel Interface</span><span id="tun0Lbl">tun0: -</span></div>
+        <div id="tunVal" class="kpi-val">-</div>
+        <div id="protoSub" class="kpi-sub">Protocol: - · Network: -</div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-head">
+          <span>Public IP / Exit</span>
+          <button id="checkIpBtn" class="btn btn-sm">↻ Check</button>
+        </div>
+        <div id="ipVal" class="kpi-val c-cyan" style="font-size: 22px;">-</div>
+        <div id="countrySub" class="kpi-sub">Country: -</div>
+      </div>
+
+      <div class="card kpi-card" style="padding-bottom: 16px;">
+        <div>
+          <div class="kpi-head">
+            <span>Server Latency</span>
+            <button id="quickPingBtn" class="btn btn-sm btn-cyan">⚡ Ping</button>
+          </div>
+          <div id="pingVal" class="kpi-val c-purple">-</div>
+          <div id="pingSub" class="kpi-sub">Click Ping to test proxy latency</div>
+        </div>
+        <div class="spark-wrap"><canvas id="pingChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Row 2: Left (Control + Config/Toggles) | Right (Import + Profiles) -->
+    <section class="main-grid">
+      <div class="stack">
+        <!-- Service Control Card -->
+        <div class="card">
+          <div class="card-title">
+            <h3>Service Control (Port 90)</h3>
+            <span id="busyBadge" class="pill" style="padding: 2px 9px; font-size: 11px;">Ready</span>
+          </div>
+
+          <div class="ctrl-grid">
+            <button id="startBtn" class="btn btn-success">▶ Start</button>
+            <button id="stopBtn" class="btn btn-danger">■ Stop</button>
+            <button id="restartBtn" class="btn btn-amber">↻ Restart</button>
+            <button id="pingBtn" class="btn btn-cyan">⚡ Ping</button>
+          </div>
+
+          <div id="logBox" class="log-box">
+            <div class="log-entry info"><span class="t">[Init]</span><span class="m">V2Ray Control Panel ready (192.168.8.1:90).</span></div>
+          </div>
+        </div>
+
+        <!-- Detailed Status & Toggles Card -->
+        <div class="card">
+          <div class="card-title">
+            <h3>Active Configuration &amp; Toggles</h3>
+          </div>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="k">Server Host</span>
+              <span id="detServer" class="v c-cyan">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="k">Protocol / Network</span>
+              <span id="detProtoNet" class="v">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="k">Xray / tun2socks / tun0</span>
+              <span id="detServices" class="v">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="k">Watchdog Service</span>
+              <span id="detWatchdog" class="v">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="k">UDP Routes</span>
+              <div class="v">
+                <span id="udpLbl" style="font-size: 11.5px; color: var(--text-muted);">-</span>
+                <label class="switch" title="Enable / Disable UDP Routing">
+                  <input id="udpSwitch" type="checkbox" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="kv-row">
+              <span class="k">Auto Start on Boot</span>
+              <div class="v">
+                <span id="autoStartLbl" style="font-size: 11.5px; color: var(--text-muted);">-</span>
+                <label class="switch" title="Toggle Auto Start">
+                  <input id="autoStartSwitch" type="checkbox" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <!-- Import New Server Link Card -->
+        <div class="card">
+          <div class="card-title">
+            <h3>Import New Server</h3>
+            <span class="import-hint">Supports <code>vless://</code> <code>vmess://</code> <code>trojan://</code></span>
+          </div>
+
+          <div class="import-form">
+            <textarea id="importLinkInput" class="ctrl-input" rows="3" placeholder="Paste vless://, vmess://, or trojan:// link here..."></textarea>
+            <div class="import-row">
+              <input id="importNameInput" class="ctrl-input" type="text" placeholder="Profile Name (required)" />
+              <button id="importBtn" class="btn btn-primary" style="padding: 9px 16px; white-space: nowrap;">✓ Import &amp; Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Profiles Card -->
+        <div class="card">
+          <div class="card-title">
+            <h3>Saved Profiles <span id="profileCountLbl" class="c-cyan">(0)</span></h3>
+            <button id="reloadProfilesBtn" class="btn btn-sm">↻ Reload List</button>
+          </div>
+
+          <div id="profilesList" class="profiles-list">
+            <div style="text-align:center; color: var(--text-muted); padding: 24px;">Loading profiles...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="v2ray.js"></script>
+</body>
+</html>

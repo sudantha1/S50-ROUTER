@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "ZLT S50 Pro Dashboard",
+  "version": "3.0.0",
+  "description": "Full-tab 3X-UI & Ookla style live monitoring dashboard for ZLT S50 router",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": [
+    "http://192.168.8.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open ZLT S50 Pro Dashboard"
+  }
+}

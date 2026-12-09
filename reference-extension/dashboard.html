@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZLT S50 Pro Dashboard</title>
+  <style>
+    :root {
+      --bg-main: #0d1117;
+      --bg-card: #141923;
+      --bg-card-inner: #0f131c;
+      --border: #222a3a;
+      --border-hover: #334155;
+      --text-main: #e6edf3;
+      --text-muted: #7d8590;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* Top Navbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #1c2331;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .pill.live {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+    .pill.live .dot {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .pill.err {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+    .pill.err .dot { background: #ef4444; }
+    .pill.ca-on {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #60a5fa;
+    }
+    .pill.sig-pill { color: var(--text-main); }
+
+    /* 5-Bar Router Signal Indicator */
+    .sig-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .sig-bars i {
+      display: block;
+      width: 3.5px;
+      border-radius: 1.5px;
+      background: #2b3548;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sig-bars i:nth-child(1) { height: 4px; }
+    .sig-bars i:nth-child(2) { height: 6.5px; }
+    .sig-bars i:nth-child(3) { height: 9.5px; }
+    .sig-bars i:nth-child(4) { height: 12.5px; }
+    .sig-bars i:nth-child(5) { height: 15px; }
+    .sig-bars.lvl-high i.on {
+      background: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.45);
+    }
+    .sig-bars.lvl-mid i.on {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.45);
+    }
+    .sig-bars.lvl-low i.on {
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.45);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .top-meta b { color: var(--text-main); font-weight: 600; }
+    .sms-jump {
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      transition: background 0.15s;
+    }
+    .sms-jump:hover { background: rgba(34, 211, 238, 0.18); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select.ctrl, button.btn, input.ctrl-input, textarea.ctrl-input {
+      background: #1c2331;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    input.ctrl-input, textarea.ctrl-input {
+      font-weight: 500;
+      background: var(--bg-main);
+    }
+    input.ctrl-input:focus, textarea.ctrl-input:focus { border-color: var(--cyan); }
+    select.ctrl, button.btn { cursor: pointer; }
+    button.btn:hover, select.ctrl:hover {
+      border-color: var(--border-hover);
+      background: #232c3d;
+    }
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.btn-primary {
+      background: #1d4ed8;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    button.btn-primary:hover { background: #2563eb; }
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    button.btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+      color: #fff;
+    }
+    button.btn-success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    button.btn-success:hover {
+      background: rgba(16, 185, 129, 0.28);
+      color: #fff;
+    }
+    button.btn-sm {
+      padding: 4px 10px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .alert-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .alert-banner.show { display: block; }
+
+    /* Row 1: KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card {
+      padding: 16px 16px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .kpi-val {
+      font-size: 30px;
+      font-weight: 700;
+      margin: 6px 0 2px;
+      letter-spacing: -0.5px;
+    }
+    .kpi-val span.unit {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .kpi-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-stats b { color: var(--text-main); font-weight: 600; }
+    .spark-wrap {
+      margin: 0 -16px;
+      height: 54px;
+    }
+    .spark-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .c-good { color: #34d399; }
+    .c-fair { color: #fbbf24; }
+    .c-weak { color: #f87171; }
+    .c-cyan { color: var(--cyan); }
+    .c-purple { color: var(--purple); }
+
+    /* Row 2: Gauges & Speed Chart */
+    .speed-row {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 14px;
+    }
+    .gauges-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-title h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .gauge-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg-card-inner);
+      border: 1px solid #1d2433;
+      border-radius: 10px;
+      padding: 12px 8px 10px;
+    }
+    .gauge-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .gauge-canvas {
+      width: 180px;
+      height: 130px;
+      display: block;
+    }
+    .gauge-readout {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: -16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .gauge-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .speed-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .sum-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .sum-item .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sum-item .val {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Charts */
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .chart-title-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 185px;
+    }
+    .chart-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      background: rgba(13, 17, 23, 0.94);
+      border: 1px solid var(--border-hover);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-main);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Row 3: Signal + CA & Band Lock */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 14px;
+    }
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .detail-box {
+      background: var(--bg-card-inner);
+      border: 1px solid #1d2433;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .detail-box .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .detail-box .val {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sig-detail-val {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* Band Lock */
+    .switch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #2b3548;
+      border-radius: 20px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: #2563eb; }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    .band-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .band-chip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .band-chip:hover { border-color: var(--blue); }
+    .band-chip input { margin: 0; accent-color: var(--blue); cursor: pointer; }
+    .band-chip.disabled { opacity: 0.4; pointer-events: none; }
+
+    .band-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tab-btn {
+      background: var(--bg-card-inner);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+    }
+    .client-msg {
+      font-size: 11.5px;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      min-height: 16px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table.clients-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    table.clients-table th {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card-inner);
+    }
+    table.clients-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(34, 42, 58, 0.6);
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+    table.clients-table tr:last-child td { border-bottom: none; }
+    table.clients-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .band-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .band-24g {
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+    .band-5g {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+    .status-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .st-deny {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .st-off {
+      background: rgba(148, 163, 184, 0.12);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .st-unread {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+    }
+    .empty-row {
+      text-align: center !important;
+      color: var(--text-muted) !important;
+      padding: 18px !important;
+    }
+
+    .blocked-card { border-color: rgba(239, 68, 68, 0.28); }
+    .sms-card { border-color: rgba(34, 211, 238, 0.28); }
+
+    .manual-block-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      align-items: center;
+    }
+    .manual-block-bar input {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    /* SMS Specific Styles */
+    .sms-preview {
+      max-width: 520px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      color: #cbd5e1;
+    }
+    .sms-row-unread td {
+      background: rgba(34, 211, 238, 0.04);
+    }
+    .sms-row-unread .sms-preview {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .sms-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .sms-compose {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .sms-compose.open { display: flex; }
+    .sms-compose-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .action-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hover);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modal.modal-wide { max-width: 560px; }
+    .modal h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--cyan);
+    }
+    .modal-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .sms-full-body {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+    .field input {
+      width: 100%;
+      background: var(--bg-main);
+      border: 1px solid var(--border-hover);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--cyan); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .speed-row, .bottom-row { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: repeat(2, 1fr); }
+      .band-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">ZLT S50 PRO</div>
+            <nav style="display:flex; gap:6px; margin-left:4px;">
+        <a href="dashboard.html" class="btn btn-primary" style="text-decoration:none; padding:5px 11px;">📡 Router</a>
+        <a href="v2ray.html" class="btn" style="text-decoration:none; padding:5px 11px;">🚀 V2Ray</a>
+      </nav>
+      <div id="statusPill" class="pill"><span class="dot"></span><span id="statusLabel">Connecting...</span></div>
+      <div id="signalPill" class="pill sig-pill" title="Signal Quality">
+        <span id="topSigBars" class="sig-bars"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="topSigText">-/5</span>
+      </div>
+      <div id="caPill" class="pill">CA: Inactive</div>
+    </div>
+
+    <div class="top-meta">
+      <span>Op: <b id="opName">-</b></span>
+      <span>WAN IP: <b id="wanIp">-</b></span>
+      <span>Uptime: <b id="uptimeLbl">-</b></span>
+      <span id="smsJumpBtn" class="sms-jump" title="Open SMS Center">💬 SMS: <b id="smsLbl">-</b></span>
+    </div>
+
+    <div class="top-actions">
+      <select id="pollSelect" class="ctrl" title="Refresh Interval">
+        <option value="1000">1s Poll</option>
+        <option value="2000" selected>2s Poll</option>
+        <option value="3000">3s Poll</option>
+        <option value="5000">5s Poll</option>
+      </select>
+      <button id="refreshBtn" class="btn">↻ Refresh</button>
+      <button id="settingsBtn" class="btn">⚙ Login</button>
+      <button id="rebootBtn" class="btn btn-danger">⏻ Reboot</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- Row 1: Top KPI Cards -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div>
+          <div class="kpi-head"><span>SINR (Signal Quality)</span><span id="sinrQuality">-</span></div>
+          <div id="sinrVal" class="kpi-val">-<span class="unit">dB</span></div>
+          <div id="sinrSub" class="kpi-sub">Band: - · EARFCN: -</div>
+          <div class="kpi-stats">
+            <span>AVG <b id="sinrAvg">-</b></span>
+            <span>PEAK <b id="sinrPeak">-</b></span>
+          </div>
+        </div>
+        <div class="spark-wrap"><canvas id="sparkSinr"></canvas></div>
+      </div>
+
+      <div class="card kpi-card">
+        <div>
+          <div class="kpi-head"><span>RSRP (Signal Power)</span><span id="rsrpQuality">-</span></div>
+          <div id="rsrpVal" class="kpi-val">-<span class="unit">dBm</span></div>
+          <div id="rsrpSub" class="kpi-sub">RSSI: - dBm · PCI: -</div>
+          <div class="kpi-stats">
+            <span>AVG <b id="rsrpAvg">-</b></span>
+            <span>BEST <b id="rsrpPeak">-</b></span>
+          </div>
+        </div>
+        <div class="spark-wrap"><canvas id="sparkRsrp"></canvas></div>
+      </div>
+
+      <div class="card kpi-card">
+        <div>
+          <div class="kpi-head"><span>RSRQ (Interference)</span><span id="rsrqQuality">-</span></div>
+          <div id="rsrqVal" class="kpi-val">-<span class="unit">dB</span></div>
+          <div id="rsrqSub" class="kpi-sub">CQI: - · MCS: -</div>
+          <div class="kpi-stats">
+            <span>AVG <b id="rsrqAvg">-</b></span>
+            <span>BEST <b id="rsrqPeak">-</b></span>
+          </div>
+        </div>
+        <div class="spark-wrap"><canvas id="sparkRsrq"></canvas></div>
+      </div>
+
+      <div class="card kpi-card">
+        <div>
+          <div class="kpi-head"><span>Router CPU / RAM</span><span id="fwVer">-</span></div>
+          <div id="cpuVal" class="kpi-val">-<span class="unit">%</span></div>
+          <div id="ramSub" class="kpi-sub">RAM Free: - · Flash: -</div>
+          <div class="kpi-stats">
+            <span>AVG <b id="cpuAvg">-</b></span>
+            <span>PEAK <b id="cpuPeak">-</b></span>
+          </div>
+        </div>
+        <div class="spark-wrap"><canvas id="sparkCpu"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Row 2: Ookla Gauges + Speed Area Chart -->
+    <section class="speed-row">
+      <div class="card gauges-card">
+        <div class="card-title">
+          <h3>Live Throughput Meters</h3>
+          <span style="font-size: 11px; color: var(--text-muted);">Non-Linear LTE Scale</span>
+        </div>
+
+        <div class="gauges-grid">
+          <div class="gauge-box">
+            <div class="gauge-label c-cyan">↓ DOWNLOAD</div>
+            <canvas id="dlGauge" class="gauge-canvas"></canvas>
+            <div id="dlReadout" class="gauge-readout c-cyan">0.00</div>
+            <div id="dlUnit" class="gauge-unit">Mbps</div>
+          </div>
+
+          <div class="gauge-box">
+            <div class="gauge-label c-purple">↑ UPLOAD</div>
+            <canvas id="ulGauge" class="gauge-canvas"></canvas>
+            <div id="ulReadout" class="gauge-readout c-purple">0.00</div>
+            <div id="ulUnit" class="gauge-unit">Mbps</div>
+          </div>
+        </div>
+
+        <div class="speed-summary-bar">
+          <div class="sum-item">
+            <span class="lbl">Peak DL</span>
+            <span id="peakDlVal" class="val c-cyan">0.00 Mbps</span>
+          </div>
+          <div class="sum-item">
+            <span class="lbl">Peak UL</span>
+            <span id="peakUlVal" class="val c-purple">0.00 Mbps</span>
+          </div>
+          <div class="sum-item">
+            <span class="lbl">Bandwidth</span>
+            <span id="bwVal" class="val">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="card-title" style="margin-bottom: 0;"><h3>Overall Speed</h3></div>
+            <div id="speedChartSub" class="chart-title-sub">Interface total · peak 0.00 Mbps</div>
+          </div>
+          <div class="chart-legend">
+            <span class="c-purple">↑ Upload <b id="legUl">0 Kb/s</b></span>
+            <span class="c-cyan">↓ Download <b id="legDl">0 Kb/s</b></span>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap">
+          <canvas id="speedChart"></canvas>
+          <div id="speedTooltip" class="chart-tooltip"></div>
+        </div>
+
+        <div class="speed-summary-bar">
+          <div class="sum-item">
+            <span class="lbl">Sent (Total UL)</span>
+            <span id="totalUlVal" class="val">-</span>
+          </div>
+          <div class="sum-item">
+            <span class="lbl">Received (Total DL)</span>
+            <span id="totalDlVal" class="val">-</span>
+          </div>
+          <div class="sum-item">
+            <span class="lbl">Avg Over Window</span>
+            <span id="avgWindowVal" class="val" style="font-size: 13px;">↑ - · ↓ -</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 3: Signal Telemetry + Cellular/CA & Band Lock -->
+    <section class="bottom-row">
+      <div class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="card-title" style="margin-bottom: 0;"><h3>Live Signal Telemetry</h3></div>
+            <div class="chart-title-sub">Hover over the chart for exact SINR, RSRP &amp; RSRQ readings</div>
+          </div>
+          <div class="chart-legend">
+            <span class="c-cyan">● SINR</span>
+            <span class="c-purple">● RSRP</span>
+            <span class="c-good">● RSRQ</span>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap" style="height: 225px;">
+          <canvas id="signalChart"></canvas>
+          <div id="signalTooltip" class="chart-tooltip"></div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <h3>Cellular &amp; Carrier Aggregation</h3>
+            <span id="caComboLbl" style="font-size: 11px; color: var(--cyan); font-weight: 600;">Combo: -</span>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-box">
+              <div class="lbl">Signal Quality</div>
+              <div class="sig-detail-val">
+                <span id="detSigBars" class="sig-bars"><i></i><i></i><i></i><i></i><i></i></span>
+                <span id="detSigText">-/5</span>
+              </div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">Network Mode</div>
+              <div id="detNetMode" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">Active Band</div>
+              <div id="detBand" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">PCI / Cell ID</div>
+              <div id="detPciCell" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">eNodeB / TAC</div>
+              <div id="detEnb" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">DL / UL MCS</div>
+              <div id="detMcs" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">Sec CA RSRP</div>
+              <div id="detSecRsrp" class="val">-</div>
+            </div>
+            <div class="detail-box">
+              <div class="lbl">Sec CA SINR / PCI</div>
+              <div id="detSecSinr" class="val">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 4px;">
+            <h3>4G Frequency Band Lock (CMD 161)</h3>
+            <div class="switch-wrap">
+              <span id="maskBadge" class="pill" style="padding: 2px 9px; font-size: 11px;">Mask: -</span>
+              <label class="switch" title="4G Lock BAND Switch">
+                <input id="band4gSwitch" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div id="bandGrid" class="band-grid">
+            <label class="band-chip"><input type="checkbox" value="1" /> B1</label>
+            <label class="band-chip"><input type="checkbox" value="3" /> B3</label>
+            <label class="band-chip"><input type="checkbox" value="5" /> B5</label>
+            <label class="band-chip"><input type="checkbox" value="8" /> B8</label>
+            <label class="band-chip"><input type="checkbox" value="38" /> B38</label>
+            <label class="band-chip"><input type="checkbox" value="40" /> B40</label>
+            <label class="band-chip"><input type="checkbox" value="41" /> B41</label>
+          </div>
+
+          <div class="band-actions">
+            <span id="actionMsg" class="status-text">Ready.</span>
+            <button id="saveBandBtn" class="btn btn-primary">Save Band Lock</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 4: Connected Wi-Fi Clients (CMD 224 & 225) -->
+    <section class="card">
+      <div class="card-title">
+        <h3>Connected Wi-Fi Clients <span id="clientCountLbl" style="color: var(--cyan); font-weight: 700;">(0)</span></h3>
+        <div class="filter-tabs">
+          <button class="tab-btn active" data-filter="ALL">All</button>
+          <button class="tab-btn" data-filter="2.4G">2.4GHz</button>
+          <button class="tab-btn" data-filter="5G">5GHz</button>
+        </div>
+      </div>
+
+      <div id="clientActionMsg" class="client-msg"></div>
+
+      <div class="table-wrap">
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Host</th>
+              <th>Band</th>
+              <th>IP Address</th>
+              <th>MAC Address</th>
+              <th>SSID</th>
+              <th>Signal (RSSI)</th>
+              <th>TX / RX Rate</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="clientsBody">
+            <tr><td colspan="9" class="empty-row">Loading connected clients...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Row 5: Separate Always-Visible Blocked List (CMD 278 Blacklist) -->
+    <section class="card blocked-card">
+      <div class="card-title">
+        <h3>Blocked List · Wi-Fi Blacklist (CMD 278) <span id="blockedCountLbl" style="color: #fca5a5; font-weight: 700;">(0)</span></h3>
+        <div class="filter-tabs">
+          <span id="filter24Status" class="status-tag st-off">2.4G: Close</span>
+          <span id="filter5Status" class="status-tag st-off">5G: Close</span>
+          <button id="reloadBlacklistBtn" class="btn btn-sm">↻ Sync Blacklist</button>
+        </div>
+      </div>
+
+      <div class="manual-block-bar">
+        <input id="manualMacInput" class="ctrl-input" type="text" placeholder="MAC Address (e.g. 82:C5:6F:97:04:C0)" />
+        <input id="manualRemarkInput" class="ctrl-input" type="text" placeholder="Device Name / Remark (optional)" />
+        <select id="manualBandSelect" class="ctrl">
+          <option value="1">2.4GHz Wi-Fi</option>
+          <option value="0">5GHz Wi-Fi</option>
+        </select>
+        <button id="manualBlockBtn" class="btn btn-danger">+ Block MAC</button>
+      </div>
+
+      <div id="blockedActionMsg" class="client-msg" style="color: #fca5a5;"></div>
+
+      <div class="table-wrap">
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Device / Remark</th>
+              <th>Band</th>
+              <th>MAC Address</th>
+              <th>Filter Rule</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="blockedBody">
+            <tr><td colspan="6" class="empty-row">Loading blacklist from router...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Row 6: Full SMS Center (CMD 12, 13, 14, 16) -->
+    <section id="smsSection" class="card sms-card">
+      <div class="card-title">
+        <h3>SMS Center (CMD 12 / 13 / 14 / 16) <span id="smsSmscInfo" style="color: var(--text-muted); font-weight: 500; text-transform: none; margin-left: 6px;">SMSC: -</span></h3>
+        <div class="filter-tabs">
+          <button class="tab-btn active" data-smstab="inbox">Inbox <span id="smsInboxBadge">(0)</span></button>
+          <button class="tab-btn" data-smstab="outbox">Outbox <span id="smsOutboxBadge">(0)</span></button>
+          <button class="tab-btn" data-smstab="compose">✉ New SMS</button>
+          <button id="smsRefreshBtn" class="btn btn-sm">↻ Reload</button>
+          <button id="smsMarkAllBtn" class="btn btn-sm btn-success">✓ Read All</button>
+          <button id="smsClearAllBtn" class="btn btn-sm btn-danger">🗑 Clear Box</button>
+        </div>
+      </div>
+
+      <div id="smsActionMsg" class="client-msg"></div>
+
+      <!-- Inbox / Outbox List View -->
+      <div id="smsListView">
+        <div class="table-wrap">
+          <table class="clients-table">
+            <thead id="smsHead">
+              <tr>
+                <th>Status</th>
+                <th>Sender</th>
+                <th>Message</th>
+                <th>Date &amp; Time</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="smsBody">
+              <tr><td colspan="5" class="empty-row">Loading SMS messages...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sms-pagination">
+          <span id="smsPageInfo">Page 1 of 1 (0 records)</span>
+          <div class="action-group">
+            <button id="smsPrevBtn" class="btn btn-sm" disabled>← Prev</button>
+            <button id="smsNextBtn" class="btn btn-sm" disabled>Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compose New SMS View -->
+      <div id="smsComposeView" class="sms-compose">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="smsPhoneInput">Recipient Phone Number</label>
+          <input id="smsPhoneInput" class="ctrl-input" type="text" placeholder="e.g. 0760519801 or 5555" />
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label for="smsContentInput">Message Content</label>
+          <textarea id="smsContentInput" class="ctrl-input" rows="4" maxlength="640" placeholder="Type your SMS message here..." style="width: 100%; resize: vertical;"></textarea>
+        </div>
+        <div class="sms-compose-footer">
+          <span id="smsCharCount" class="status-text">0 / 640 characters</span>
+          <button id="smsSendBtn" class="btn btn-primary">Send SMS</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full SMS Reader Modal -->
+  <div id="smsReadModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <h2 id="smsReadTitle">SMS Message</h2>
+      <div id="smsReadMeta" class="modal-meta">-</div>
+      <div id="smsReadBody" class="sms-full-body"></div>
+      <div class="modal-actions">
+        <button id="smsCopyBtn" class="btn">Copy Text</button>
+        <button id="smsReplyBtn" class="btn btn-primary">Reply</button>
+        <button id="smsModalDeleteBtn" class="btn btn-danger">Delete</button>
+        <button id="smsCloseReadBtn" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Settings Modal -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Router Login Settings</h2>
+      <div class="field">
+        <label for="userInput">Username</label>
+        <input id="userInput" type="text" placeholder="user" />
+      </div>
+      <div class="field">
+        <label for="passInput">Password</label>
+        <input id="passInput" type="password" placeholder="Router password" />
+      </div>
+      <div class="modal-actions">
+        <button id="closeModalBtn" class="btn">Cancel</button>
+        <button id="saveLoginBtn" class="btn btn-primary">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
