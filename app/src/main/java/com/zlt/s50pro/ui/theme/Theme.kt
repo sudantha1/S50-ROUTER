@@ -10,19 +10,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object CyberColors {
-    // Video-inspired Matte Charcoal Obsidian Palette
-    val BgMain = Color(0xFF0D0F14)
-    val BgCard = Color(0xFF151821)
-    val BgCardElevated = Color(0xFF1C202C)
-    val BgInner = Color(0xFF10131B)
-    val Border = Color(0xFF252B3B)
-    val BorderSubtle = Color(0xFF1D2230)
-    val BorderHover = Color(0xFF343C52)
-    val RingTrack = Color(0xFF232838)
+    val BgMain = Color(0xFF0C0F15)
+    val BgCard = Color(0xFF151923)
+    val BgCardElevated = Color(0xFF1D2230)
+    val BgInner = Color(0xFF10131C)
+    val GlassTop = Color(0xCC11151F)
+    val GlassBar = Color(0xDC161B26)
+    val GlassRimTop = Color(0x28FFFFFF)
+    val GlassRimBottom = Color(0x0AFFFFFF)
 
-    val TextMain = Color(0xFFF3F6FC)
-    val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF8892A6)
+    val Border = Color(0xFF262D3F)
+    val BorderSubtle = Color(0xFF1E2434)
+    val BorderHover = Color(0xFF364059)
+    val RingTrack = Color(0xFF23293A)
+
+    val TextMain = Color(0xFFF4F7FD)
+    val TextSecondary = Color(0xFFD1DAE8)
+    val TextMuted = Color(0xFF8F9BB3)
 
     val Cyan = Color(0xFF06B6D4)
     val CyanLight = Color(0xFF22D3EE)
@@ -66,20 +70,20 @@ private val DarkMatteScheme = darkColorScheme(
 
 private val ProTypography = Typography(
     titleMedium = TextStyle(
-        fontSize = 15.sp,
+        fontSize = 16.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 0.2.sp,
         color = CyberColors.TextMain
     ),
     bodyMedium = TextStyle(
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
         color = CyberColors.TextSecondary
     ),
     labelMedium = TextStyle(
-        fontSize = 11.sp,
+        fontSize = 12.5.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.4.sp,
+        letterSpacing = 0.35.sp,
         color = CyberColors.TextMuted
     )
 )
