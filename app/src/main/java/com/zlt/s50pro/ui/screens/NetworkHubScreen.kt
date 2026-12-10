@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.rounded.List
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wifi
@@ -78,6 +78,7 @@ import com.zlt.s50pro.data.WifiBasicConfig
 import com.zlt.s50pro.data.WifiClient
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.FilterChipPill
+import com.zlt.s50pro.ui.components.GradientActionButton
 import com.zlt.s50pro.ui.components.KeyValueRow
 import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SegmentedTabRow
@@ -161,7 +162,7 @@ fun NetworkHubScreen(
             .fillMaxSize()
             .background(CyberColors.BgMain)
     ) {
-        // Sticky Sub-Tab Switcher
+        // Matte Charcoal Sticky Sub-Tab Switcher
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,7 +177,7 @@ fun NetworkHubScreen(
                     "LAN" to Icons.Rounded.Hub
                 ),
                 selectedIndex = subTab,
-                accent = if (subTab == 2) CyberColors.PurpleLight else CyberColors.Cyan,
+                accent = if (subTab == 2) CyberColors.PurpleLight else CyberColors.CyanLight,
                 onSelect = { subTab = it }
             )
             if (configState.isLoading || configState.isSaving) {
@@ -186,8 +187,8 @@ fun NetworkHubScreen(
                         .fillMaxWidth()
                         .height(2.5.dp)
                         .clip(RoundedCornerShape(99.dp)),
-                    color = CyberColors.Cyan,
-                    trackColor = CyberColors.BorderSubtle
+                    color = CyberColors.CyanLight,
+                    trackColor = CyberColors.RingTrack
                 )
             }
         }
@@ -250,22 +251,26 @@ private fun ClientsSubTab(
     ) {
         if (state.clientActionMsg.isNotEmpty()) {
             item(key = "client_msg") {
-                InfoBanner(state.clientActionMsg, CyberColors.Cyan)
+                InfoBanner(state.clientActionMsg, CyberColors.CyanLight)
             }
         }
 
         item(key = "connected_clients") {
             CyberCard {
                 SectionHeader(
-                    title = "CONNECTED CLIENTS (${filteredClients.size})",
+                    title = "CONNECTED DEVICES (${filteredClients.size})",
                     icon = Icons.Rounded.Devices,
-                    iconTint = CyberColors.Cyan
+                    iconTint = CyberColors.CyanLight
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ALL" to "All Bands", "2.4G" to "2.4 GHz", "5G" to "5 GHz").forEach { (key, lbl) ->
-                        FilterChipPill(lbl, bandFilter == key) { bandFilter = key }
+                        FilterChipPill(
+                            label = lbl,
+                            selected = bandFilter == key,
+                            accent = if (key == "5G") CyberColors.PurpleLight else CyberColors.CyanLight
+                        ) { bandFilter = key }
                     }
                 }
 
@@ -295,7 +300,7 @@ private fun ClientsSubTab(
         }
 
         item(key = "blacklist_card") {
-            CyberCard(borderColor = CyberColors.Red.copy(alpha = 0.3f)) {
+            CyberCard(borderColor = CyberColors.Red.copy(alpha = 0.28f)) {
                 SectionHeader(
                     title = "MAC BLACKLIST (${state.blockedEntries.size})",
                     icon = Icons.Rounded.Shield,
@@ -424,7 +429,7 @@ private fun ClientsSubTab(
     }
 }
 
-/* ==================== SUB-TAB 2: WI-FI SETTINGS (2.4G & 5G) ==================== */
+/* ==================== SUB-TAB 2: SLEEK WI-FI MANAGER (2.4G & 5G) ==================== */
 
 @Composable
 private fun WifiSettingsSubTab(
@@ -436,14 +441,13 @@ private fun WifiSettingsSubTab(
 ) {
     var bandIdx by remember { mutableIntStateOf(0) } // 0 = 2.4G, 1 = 5G
     val is5g = bandIdx == 1
-    val accent = if (is5g) CyberColors.PurpleLight else CyberColors.Cyan
-    val btnColor = if (is5g) CyberColors.PurpleDark else CyberColors.CyanDark
+    val accent = if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight
+    val gradColors = if (is5g) listOf(CyberColors.PurpleDark, CyberColors.Blue) else listOf(CyberColors.Cyan, CyberColors.Green)
 
     val currentBasic = if (is5g) config.wifi5Basic else config.wifi24Basic
     val currentAdv = if (is5g) config.wifi5Adv else config.wifi24Adv
     val currentSub = if (is5g) config.sub5 else config.sub24
 
-    // Local editable state synced cleanly when router data loads/changes
     var wifiOpen by remember(currentBasic) { mutableStateOf(currentBasic.wifiOpen) }
     var broadcast by remember(currentBasic) { mutableStateOf(currentBasic.broadcast) }
     var wifiSames by remember(currentBasic) { mutableStateOf(currentBasic.wifiSames) }
@@ -473,7 +477,7 @@ private fun WifiSettingsSubTab(
         // Band Switcher (2.4GHz vs 5GHz)
         item(key = "band_switch") {
             SegmentedTabRow(
-                items = listOf("2.4 GHz Wi-Fi" to Icons.Rounded.Wifi, "5 GHz Wi-Fi" to Icons.Rounded.Wifi),
+                items = listOf("2.4 GHz Radio" to Icons.Rounded.Wifi, "5 GHz Radio" to Icons.Rounded.Wifi),
                 selectedIndex = bandIdx,
                 accent = accent,
                 onSelect = { bandIdx = it }
@@ -482,9 +486,9 @@ private fun WifiSettingsSubTab(
 
         // Basic Wi-Fi Card (CMD 2 / 211)
         item(key = "wifi_basic") {
-            CyberCard(borderColor = accent.copy(alpha = 0.28f)) {
+            CyberCard(borderColor = accent.copy(alpha = 0.25f)) {
                 SectionHeader(
-                    title = "${if (is5g) "5G" else "2.4G"} WI-FI SETTINGS",
+                    title = "${if (is5g) "5G" else "2.4G"} WI-FI MANAGER",
                     icon = Icons.Rounded.Wifi,
                     iconTint = accent,
                     trailing = {
@@ -505,7 +509,7 @@ private fun WifiSettingsSubTab(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (is5g && currentSub == 0) {
                         SettingSwitchRow(
                             title = "5G Optimization (Band Steering)",
@@ -521,7 +525,7 @@ private fun WifiSettingsSubTab(
                         subtitle = if (wifiOpen) "Radio active" else "Disabled",
                         subtitleColor = if (wifiOpen) CyberColors.GreenLight else CyberColors.TextMuted,
                         checked = wifiOpen,
-                        accent = if (is5g) CyberColors.Purple else CyberColors.Blue,
+                        accent = if (is5g) CyberColors.Purple else CyberColors.Green,
                         onCheckedChange = { wifiOpen = it }
                     )
 
@@ -529,7 +533,7 @@ private fun WifiSettingsSubTab(
                         title = "SSID Broadcast",
                         subtitle = if (broadcast) "Visible to nearby devices" else "Hidden network",
                         checked = broadcast,
-                        accent = if (is5g) CyberColors.Purple else CyberColors.Blue,
+                        accent = if (is5g) CyberColors.Purple else CyberColors.Green,
                         onCheckedChange = { broadcast = it }
                     )
 
@@ -579,7 +583,11 @@ private fun WifiSettingsSubTab(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Button(
+                GradientActionButton(
+                    text = "Save & Apply ${if (is5g) "5G" else "2.4G"} Wi-Fi",
+                    icon = Icons.Rounded.Check,
+                    colors = gradColors,
+                    enabled = !config.isSaving,
                     onClick = {
                         onSaveWifiBasic(
                             is5g,
@@ -593,16 +601,8 @@ private fun WifiSettingsSubTab(
                                 key = key
                             )
                         )
-                    },
-                    enabled = !config.isSaving,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = btnColor)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save ${if (is5g) "5G" else "2.4G"} Wi-Fi Settings", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                    }
+                )
             }
         }
 
@@ -610,7 +610,7 @@ private fun WifiSettingsSubTab(
         item(key = "wifi_adv") {
             CyberCard {
                 SectionHeader(
-                    title = "${if (is5g) "5G" else "2.4G"} ADVANCE SETTINGS",
+                    title = "${if (is5g) "5G" else "2.4G"} RADIO ADVANCE",
                     icon = Icons.Rounded.Tune,
                     iconTint = accent,
                     trailing = {
@@ -622,25 +622,43 @@ private fun WifiSettingsSubTab(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingSwitchRow(
                         title = "WMM (Wi-Fi Multimedia)",
                         subtitle = "QoS priority for voice & video",
                         checked = wmm,
-                        accent = if (is5g) CyberColors.Purple else CyberColors.Blue,
+                        accent = if (is5g) CyberColors.Purple else CyberColors.Green,
                         onCheckedChange = { wmm = it }
                     )
 
-                    SelectorDropdownRow("TX Power", txPower, TX_POWER_OPTIONS, accent) { txPower = it }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            SelectorDropdownRow("Channel", channel, if (is5g) CH_5_OPTIONS else CH_24_OPTIONS, accent) { channel = it }
+                        }
+                        Box(Modifier.weight(1f)) {
+                            SelectorDropdownRow("Bandwidth", bandwidth, if (is5g) BW_5_OPTIONS else BW_24_OPTIONS, accent) { bandwidth = it }
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            SelectorDropdownRow("Wi-Fi Mode", workMode, if (is5g) MODE_5_OPTIONS else MODE_24_OPTIONS, accent) { workMode = it }
+                        }
+                        Box(Modifier.weight(1f)) {
+                            SelectorDropdownRow("TX Power", txPower, TX_POWER_OPTIONS, accent) { txPower = it }
+                        }
+                    }
+
                     KeyValueRow("Country Code", if (currentAdv.countryCode == "LK") "SRI LANKA (LK)" else currentAdv.countryCode, CyberColors.TextSecondary)
-                    SelectorDropdownRow("Channel", channel, if (is5g) CH_5_OPTIONS else CH_24_OPTIONS, accent) { channel = it }
-                    SelectorDropdownRow("Wi-Fi Mode", workMode, if (is5g) MODE_5_OPTIONS else MODE_24_OPTIONS, accent) { workMode = it }
-                    SelectorDropdownRow("Bandwidth", bandwidth, if (is5g) BW_5_OPTIONS else BW_24_OPTIONS, accent) { bandwidth = it }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Button(
+                GradientActionButton(
+                    text = "Save ${if (is5g) "5G" else "2.4G"} Radio Settings",
+                    icon = Icons.Rounded.Check,
+                    colors = gradColors,
+                    enabled = !config.isSaving,
                     onClick = {
                         onSaveWifiAdvance(
                             is5g,
@@ -652,16 +670,8 @@ private fun WifiSettingsSubTab(
                                 bandwidth = bandwidth
                             )
                         )
-                    },
-                    enabled = !config.isSaving,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = btnColor)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save ${if (is5g) "5G" else "2.4G"} Advance Settings", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                    }
+                )
             }
         }
     }
@@ -679,7 +689,6 @@ private fun ApnDnsSubTab(
     onResetApn: () -> Unit,
     onSaveDhcpDns: (DhcpDnsConfig) -> Unit
 ) {
-    // APN editable state
     var natEnabled by remember(config.apnMain) { mutableStateOf(config.apnMain.natEnabled) }
     var mtu by remember(config.apnMain) { mutableStateOf(config.apnMain.mtu) }
     var pdpType by remember(config.apnMain) { mutableStateOf(config.apnMain.pdpType) }
@@ -688,7 +697,6 @@ private fun ApnDnsSubTab(
     var newApnVal by remember { mutableStateOf("") }
     var confirmResetApn by remember { mutableStateOf(false) }
 
-    // DHCP/DNS editable state
     var lanIp by remember(config.dhcpDns) { mutableStateOf(config.dhcpDns.lanIp) }
     var netMask by remember(config.dhcpDns) { mutableStateOf(config.dhcpDns.netMask) }
     var dhcpServer by remember(config.dhcpDns) { mutableStateOf(config.dhcpDns.dhcpServer) }
@@ -705,9 +713,9 @@ private fun ApnDnsSubTab(
     ) {
         // Card 1: DHCP & Custom DNS (CMD 3)
         item(key = "dhcp_dns") {
-            CyberCard(borderColor = CyberColors.Purple.copy(alpha = 0.3f)) {
+            CyberCard(borderColor = CyberColors.Purple.copy(alpha = 0.28f)) {
                 SectionHeader(
-                    title = "DHCP & CUSTOM DNS (CMD 3)",
+                    title = "DHCP & CUSTOM DNS",
                     icon = Icons.Rounded.Dns,
                     iconTint = CyberColors.PurpleLight,
                     trailing = {
@@ -726,7 +734,7 @@ private fun ApnDnsSubTab(
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     SettingSwitchRow(
                         title = "DHCP Server",
-                        subtitle = "Auto-assign IP & DNS to connected devices",
+                        subtitle = "Auto-assign IP & DNS to clients",
                         checked = dhcpServer,
                         accent = CyberColors.Purple,
                         onCheckedChange = { dhcpServer = it }
@@ -735,8 +743,8 @@ private fun ApnDnsSubTab(
                     OutlinedTextField(
                         value = mainDns,
                         onValueChange = { mainDns = it },
-                        label = { Text("Primary DNS (e.g. Blocky / NextDNS)", fontSize = 12.sp) },
-                        placeholder = { Text("192.168.8.1", fontSize = 12.sp) },
+                        label = { Text("Primary DNS", fontSize = 12.sp) },
+                        placeholder = { Text("e.g. 192.168.8.1 or Blocky IP", fontSize = 12.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -810,21 +818,17 @@ private fun ApnDnsSubTab(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Button(
+                GradientActionButton(
+                    text = "Save DHCP & DNS Settings",
+                    icon = Icons.Rounded.Check,
+                    colors = listOf(CyberColors.PurpleDark, CyberColors.Blue),
+                    enabled = !config.isSaving,
                     onClick = {
                         onSaveDhcpDns(
                             DhcpDnsConfig(lanIp, netMask, dhcpServer, mainDns, viceDns, ipBegin, ipEnd, leaseHours)
                         )
-                    },
-                    enabled = !config.isSaving,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.PurpleDark)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save DHCP & DNS Settings", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                    }
+                )
             }
         }
 
@@ -832,25 +836,25 @@ private fun ApnDnsSubTab(
         item(key = "apn_main") {
             CyberCard(borderColor = CyberColors.Cyan.copy(alpha = 0.25f)) {
                 SectionHeader(
-                    title = "MAIN APN SETTINGS (CMD 213)",
+                    title = "MAIN APN SETTINGS",
                     icon = Icons.Rounded.Public,
-                    iconTint = CyberColors.Cyan
+                    iconTint = CyberColors.CyanLight
                 )
 
                 if (config.apnMsg.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    val c = if (config.apnMsg.contains("error", true) || config.apnMsg.contains("fail", true) || config.apnMsg.contains("must", true)) CyberColors.RedLight else CyberColors.Cyan
+                    val c = if (config.apnMsg.contains("error", true) || config.apnMsg.contains("fail", true) || config.apnMsg.contains("must", true)) CyberColors.RedLight else CyberColors.CyanLight
                     Text(config.apnMsg, color = c, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingSwitchRow(
                         title = "NAT",
                         subtitle = "Network Address Translation (Default ON)",
                         checked = natEnabled,
-                        accent = CyberColors.Blue,
+                        accent = CyberColors.Green,
                         onCheckedChange = { natEnabled = it }
                     )
 
@@ -869,24 +873,20 @@ private fun ApnDnsSubTab(
                         label = "PDP Type",
                         selectedValue = pdpType,
                         options = PDP_OPTIONS,
-                        accent = CyberColors.Cyan,
+                        accent = CyberColors.CyanLight,
                         onSelected = { pdpType = it }
                     )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Button(
-                    onClick = { onSaveApnMain(ApnMainConfig(natEnabled, mtu, pdpType)) },
+                GradientActionButton(
+                    text = "Save Main APN Config",
+                    icon = Icons.Rounded.Check,
+                    colors = listOf(CyberColors.Cyan, CyberColors.Green),
                     enabled = !config.isSaving,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.CyanDark)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Main APN", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                    onClick = { onSaveApnMain(ApnMainConfig(natEnabled, mtu, pdpType)) }
+                )
             }
         }
 
@@ -895,7 +895,7 @@ private fun ApnDnsSubTab(
             CyberCard {
                 SectionHeader(
                     title = "APN PROFILES (${config.apnProfiles.size})",
-                    icon = Icons.Rounded.List,
+                    icon = Icons.Rounded.ViewList,
                     iconTint = CyberColors.GreenLight,
                     trailing = {
                         Button(
@@ -932,20 +932,8 @@ private fun ApnDnsSubTab(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = p.name,
-                                        color = CyberColors.TextMain,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = p.apnName.ifBlank { "(Auto)" },
-                                        color = CyberColors.Cyan,
-                                        fontSize = 11.5.sp,
-                                        fontFamily = FontFamily.Monospace
-                                    )
+                                    Text(p.name, color = CyberColors.TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(p.apnName.ifBlank { "(Auto)" }, color = CyberColors.CyanLight, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -959,7 +947,7 @@ private fun ApnDnsSubTab(
                                             shape = RoundedCornerShape(8.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                                         ) {
-                                            Text("Set Default", color = CyberColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text("Set Default", color = CyberColors.CyanLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                         if (p.editFlag) {
                                             IconButton(
@@ -1018,9 +1006,9 @@ private fun ApnDnsSubTab(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.Cyan, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text("Add APN Profile", color = CyberColors.Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Add APN Profile", color = CyberColors.CyanLight, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -1062,7 +1050,6 @@ private fun LanPoolsSubTab(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // DHCP Pools Card (CMD 208)
         item(key = "dhcp_pools") {
             CyberCard {
                 SectionHeader(
@@ -1093,7 +1080,7 @@ private fun LanPoolsSubTab(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KeyValueRow("LAN Gateway IP", pool.lanIp, CyberColors.Cyan)
+                        KeyValueRow("LAN Gateway IP", pool.lanIp, CyberColors.CyanLight)
                         KeyValueRow("DHCP Server", if (pool.enabled) "Enabled" else "Disabled", if (pool.enabled) CyberColors.GreenLight else CyberColors.TextMuted, monospace = false)
                         KeyValueRow("Subnet Mask", pool.netmask)
                         KeyValueRow("IP Pool Range", "${pool.startIp} – ${pool.endIp}")
@@ -1103,13 +1090,12 @@ private fun LanPoolsSubTab(
             }
         }
 
-        // Active DHCP Leases (CMD 223)
         item(key = "dhcp_leases") {
             CyberCard {
                 SectionHeader(
                     title = "DHCP LEASES (${config.dhcpLeases.size})",
                     icon = Icons.Rounded.SettingsEthernet,
-                    iconTint = CyberColors.Cyan
+                    iconTint = CyberColors.CyanLight
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -1129,7 +1115,7 @@ private fun LanPoolsSubTab(
                             ) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text(lease.hostname, color = CyberColors.TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    Text(lease.ip, color = CyberColors.Cyan, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text(lease.ip, color = CyberColors.CyanLight, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(lease.mac, color = CyberColors.TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
@@ -1142,7 +1128,6 @@ private fun LanPoolsSubTab(
             }
         }
 
-        // Static IP Reservations (CMD 115)
         item(key = "ip_reservations") {
             CyberCard {
                 SectionHeader(
@@ -1157,7 +1142,7 @@ private fun LanPoolsSubTab(
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         config.ipReservations.forEach { r ->
-                            KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.Cyan)
+                            KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.CyanLight)
                         }
                     }
                 }
@@ -1224,7 +1209,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                         .background(CyberColors.BgCardElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = if (is5g) CyberColors.PurpleLight else CyberColors.Cyan, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight, modifier = Modifier.size(18.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1236,9 +1221,9 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        SmallStatusBadge(client.band, if (is5g) CyberColors.PurpleLight else CyberColors.Cyan)
+                        SmallStatusBadge(client.band, if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight)
                     }
-                    Text(client.ip, color = CyberColors.Cyan, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
+                    Text(client.ip, color = CyberColors.CyanLight, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
                 }
             }
 
@@ -1276,7 +1261,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                     Text(formatLinkRate(client.txRate), color = CyberColors.TextSecondary, fontSize = 10.5.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.Cyan, modifier = Modifier.size(11.dp))
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(11.dp))
                     Text(formatLinkRate(client.rxRate), color = CyberColors.TextSecondary, fontSize = 10.5.sp)
                 }
             }
@@ -1299,7 +1284,7 @@ private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(entry.remarks.ifBlank { "Unnamed Device" }, color = CyberColors.TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                SmallStatusBadge(entry.band, if (entry.band == "5G") CyberColors.PurpleLight else CyberColors.Cyan)
+                SmallStatusBadge(entry.band, if (entry.band == "5G") CyberColors.PurpleLight else CyberColors.CyanLight)
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(entry.mac, color = CyberColors.TextMuted, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace)
