@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.VpnKey
@@ -53,19 +56,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zlt.s50pro.data.AppTab
+import com.zlt.s50pro.ui.components.FilterChipPill
 import com.zlt.s50pro.ui.components.StatusPill
-import com.zlt.s50pro.ui.screens.ClientsScreen
+import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.screens.DashboardScreen
-import com.zlt.s50pro.ui.screens.FilterChipPill
+import com.zlt.s50pro.ui.screens.DeviceWanScreen
+import com.zlt.s50pro.ui.screens.NetworkHubScreen
 import com.zlt.s50pro.ui.screens.SmsScreen
 import com.zlt.s50pro.ui.screens.V2RayScreen
-import com.zlt.s50pro.ui.screens.cyberInputColors
 import com.zlt.s50pro.ui.theme.CyberColors
 import com.zlt.s50pro.ui.theme.ZltS50ProTheme
 import com.zlt.s50pro.viewmodel.MainViewModel
@@ -87,6 +92,7 @@ class MainActivity : ComponentActivity() {
 fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     val selectedTab by vm.selectedTab.collectAsState()
     val routerState by vm.routerState.collectAsState()
+    val configState by vm.configState.collectAsState()
     val v2rayState by vm.v2rayState.collectAsState()
 
     var showRebootDialog by remember { mutableStateOf(false) }
@@ -124,9 +130,9 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                     },
                     actions = {
                         TopIconBtn(Icons.Rounded.Refresh, "Refresh", CyberColors.TextSecondary) {
-                            if (selectedTab == AppTab.V2RAY) vm.refreshV2RayAll() else vm.manualRefreshRouter()
+                            vm.manualRefreshCurrentTab()
                         }
-                        TopIconBtn(Icons.Rounded.Settings, "Login Settings", CyberColors.TextSecondary) {
+                        TopIconBtn(Icons.Rounded.Settings, "Login & Poll Settings", CyberColors.TextSecondary) {
                             vm.openLoginDialog()
                         }
                         TopIconBtn(Icons.Rounded.PowerSettingsNew, "Reboot Router", CyberColors.RedLight) {
@@ -146,8 +152,9 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 ) {
                     AppTab.entries.forEach { tab ->
                         val icon = when (tab) {
-                            AppTab.DASHBOARD -> Icons.Rounded.Router
-                            AppTab.CLIENTS -> Icons.Rounded.Devices
+                            AppTab.HOME -> Icons.Rounded.Dashboard
+                            AppTab.NETWORK -> Icons.Rounded.Hub
+                            AppTab.DEVICE -> Icons.Rounded.DeveloperBoard
                             AppTab.SMS -> Icons.Rounded.Sms
                             AppTab.V2RAY -> Icons.Rounded.VpnKey
                         }
@@ -168,7 +175,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                                     Icon(icon, contentDescription = tab.label, modifier = Modifier.size(21.dp))
                                 }
                             },
-                            label = { Text(tab.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(tab.label, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = accent,
                                 selectedTextColor = accent,
@@ -188,43 +195,63 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 .background(CyberColors.BgMain)
                 .padding(innerPadding)
         ) {
-            when (selectedTab) {
-                AppTab.DASHBOARD -> DashboardScreen(
-                    state = routerState,
-                    bandHexMask = vm.currentBandHexMask(),
-                    onToggleBand4g = vm::toggleBand4gSwitch,
-                    onToggleBand = vm::toggleBandSelection,
-                    onSaveBandLock = vm::saveBandLock,
-                    onOpenSms = { vm.selectTab(AppTab.SMS) }
-                )
+            Crossfade(
+                targetState = selectedTab,
+                animationSpec = tween(durationMillis = 160),
+                label = "tabCrossfade"
+            ) { tab ->
+                when (tab) {
+                    AppTab.HOME -> DashboardScreen(
+                        state = routerState,
+                        bandHexMask = vm.currentBandHexMask(),
+                        onToggleBand4g = vm::toggleBand4gSwitch,
+                        onToggleBand = vm::toggleBandSelection,
+                        onSaveBandLock = vm::saveBandLock,
+                        onOpenSms = { vm.selectTab(AppTab.SMS) },
+                        onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
+                    )
 
-                AppTab.CLIENTS -> ClientsScreen(
-                    state = routerState,
-                    onBlockDevice = vm::blockDevice,
-                    onUnblockDevice = vm::unblockDevice,
-                    onSyncBlacklist = vm::syncBlacklist
-                )
+                    AppTab.NETWORK -> NetworkHubScreen(
+                        routerState = routerState,
+                        configState = configState,
+                        onReloadConfigs = vm::loadAllNetworkConfigs,
+                        onBlockDevice = vm::blockDevice,
+                        onUnblockDevice = vm::unblockDevice,
+                        onSyncBlacklist = vm::syncBlacklist,
+                        onSelectWifiSub = vm::selectWifiSub,
+                        onSaveWifiBasic = vm::saveWifiBasic,
+                        onSaveWifiAdvance = vm::saveWifiAdvance,
+                        onSaveApnMain = vm::saveApnMain,
+                        onSetDefaultApn = vm::setDefaultApn,
+                        onAddCustomApn = vm::addCustomApn,
+                        onDeleteCustomApn = vm::deleteCustomApn,
+                        onResetApn = vm::resetApnProfiles,
+                        onSaveDhcpDns = vm::saveDhcpDns
+                    )
 
-                AppTab.SMS -> SmsScreen(
-                    state = routerState,
-                    onFetchBox = vm::fetchSmsBox,
-                    onMarkRead = vm::markSmsRead,
-                    onDeleteSms = vm::deleteSms,
-                    onSendSms = vm::sendSms
-                )
+                    AppTab.DEVICE -> DeviceWanScreen(state = routerState)
 
-                AppTab.V2RAY -> V2RayScreen(
-                    state = v2rayState,
-                    onServiceAction = vm::runV2RayServiceAction,
-                    onPing = vm::runV2RayPing,
-                    onCheckIp = vm::fetchV2RayIp,
-                    onToggleUdp = vm::toggleV2RayUdp,
-                    onToggleAutoStart = vm::toggleV2RayAutoStart,
-                    onReloadProfiles = vm::fetchV2RayProfiles,
-                    onActivateProfile = vm::activateV2RayProfile,
-                    onDeleteProfile = vm::deleteV2RayProfile,
-                    onImportLink = vm::importV2RayLink
-                )
+                    AppTab.SMS -> SmsScreen(
+                        state = routerState,
+                        onFetchBox = vm::fetchSmsBox,
+                        onMarkRead = vm::markSmsRead,
+                        onDeleteSms = vm::deleteSms,
+                        onSendSms = vm::sendSms
+                    )
+
+                    AppTab.V2RAY -> V2RayScreen(
+                        state = v2rayState,
+                        onServiceAction = vm::runV2RayServiceAction,
+                        onPing = vm::runV2RayPing,
+                        onCheckIp = vm::fetchV2RayIp,
+                        onToggleUdp = vm::toggleV2RayUdp,
+                        onToggleAutoStart = vm::toggleV2RayAutoStart,
+                        onReloadProfiles = vm::fetchV2RayProfiles,
+                        onActivateProfile = vm::activateV2RayProfile,
+                        onDeleteProfile = vm::deleteV2RayProfile,
+                        onImportLink = vm::importV2RayLink
+                    )
+                }
             }
         }
     }
@@ -277,9 +304,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                     onClick = { vm.saveCredentialsAndLogin(user, pass) },
                     shape = RoundedCornerShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Blue)
-                ) {
-                    Text("Save & Connect", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                ) { Text("Save & Connect", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { vm.dismissLoginDialog() }) {
@@ -303,9 +328,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         showRebootDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
-                ) {
-                    Text("Reboot", color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                ) { Text("Reboot", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showRebootDialog = false }) {
@@ -318,7 +341,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
 
 @Composable
 private fun TopIconBtn(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     desc: String,
     tint: Color,
     onClick: () -> Unit
