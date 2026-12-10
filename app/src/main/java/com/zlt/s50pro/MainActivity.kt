@@ -4,9 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,17 +113,11 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    // Home starts right at the top (beside the floating 3-dots); sub-tabs leave clearance for the 3-dots pill
-    val homeContentPadding = PaddingValues(
+    // Unified edge-to-edge padding: every tab starts right at the top with its own scrolling header
+    val screenContentPadding = PaddingValues(
         start = 14.dp,
         end = 14.dp,
         top = statusBarTop + 12.dp,
-        bottom = navBarBottom + 104.dp
-    )
-    val subPageContentPadding = PaddingValues(
-        start = 14.dp,
-        end = 14.dp,
-        top = statusBarTop + 62.dp,
         bottom = navBarBottom + 104.dp
     )
 
@@ -135,13 +126,12 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             .fillMaxSize()
             .background(CyberColors.BgMain)
     ) {
-        // Layer 1: Instant zero-lag tab switcher (scrolls underneath floating glass 3-dots & bottom bar)
         when (selectedTab) {
             AppTab.HOME -> DashboardScreen(
                 state = routerState,
                 configState = configState,
                 bandHexMask = vm.currentBandHexMask(),
-                contentPadding = homeContentPadding,
+                contentPadding = screenContentPadding,
                 onToggleBand4g = vm::toggleBand4gSwitch,
                 onToggleBand = vm::toggleBandSelection,
                 onSaveBandLock = vm::saveBandLock,
@@ -153,7 +143,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             AppTab.NETWORK -> NetworkHubScreen(
                 routerState = routerState,
                 configState = configState,
-                contentPadding = subPageContentPadding,
+                contentPadding = screenContentPadding,
                 onReloadConfigs = vm::loadAllNetworkConfigs,
                 onBlockDevice = vm::blockDevice,
                 onUnblockDevice = vm::unblockDevice,
@@ -171,12 +161,12 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
 
             AppTab.DEVICE -> DeviceWanScreen(
                 state = routerState,
-                contentPadding = subPageContentPadding
+                contentPadding = screenContentPadding
             )
 
             AppTab.SMS -> SmsScreen(
                 state = routerState,
-                contentPadding = subPageContentPadding,
+                contentPadding = screenContentPadding,
                 onFetchBox = vm::fetchSmsBox,
                 onMarkRead = vm::markSmsRead,
                 onDeleteSms = vm::deleteSms,
@@ -185,7 +175,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
 
             AppTab.V2RAY -> V2RayScreen(
                 state = v2rayState,
-                contentPadding = subPageContentPadding,
+                contentPadding = screenContentPadding,
                 onServiceAction = vm::runV2RayServiceAction,
                 onPing = vm::runV2RayPing,
                 onCheckIp = vm::fetchV2RayIp,
@@ -198,14 +188,14 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             )
         }
 
-        // Layer 2: Stationary Floating 3-Dots Glass Menu (Refresh, Settings, Reboot)
+        // Stationary Floating 3-Dots Glass Menu
         FloatingGlassMenuOverlay(
             onRefresh = { vm.manualRefreshCurrentTab() },
             onOpenSettings = { vm.openLoginDialog() },
             onOpenReboot = { showRebootDialog = true }
         )
 
-        // Layer 3: Floating Curved Telegram-Style Glass Bottom Bar
+        // Floating Curved Telegram-Style Glass Bottom Bar
         TelegramFloatingBottomBar(
             selectedTab = selectedTab,
             unreadSms = routerState.smsUnread,
@@ -213,12 +203,8 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
-        // Layer 4: Full-screen Lottie Loading Splash Overlay
-        AnimatedVisibility(
-            visible = showSplash,
-            exit = fadeOut(animationSpec = tween(360)),
-            modifier = Modifier.fillMaxSize()
-        ) {
+        // Full-screen Lottie Loading Splash (disposed completely once finished for zero lag)
+        if (showSplash) {
             RouterLottieSplashOverlay(
                 statusHint = when {
                     routerState.isConnected -> "Connected · Loading workspace..."
