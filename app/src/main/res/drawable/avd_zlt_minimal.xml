@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="36dp"
+            android:height="36dp"
+            android:viewportWidth="36"
+            android:viewportHeight="36">
+
+            <!-- Minimalist Core Node -->
+            <path
+                android:name="core_dot"
+                android:fillColor="#22D3EE"
+                android:fillAlpha="1.0"
+                android:pathData="M18,22.5 A2.5,2.5 0 1,0 18,27.5 A2.5,2.5 0 1,0 18,22.5 Z" />
+
+            <!-- Inner Signal Arc -->
+            <path
+                android:name="wave_1"
+                android:strokeColor="#22D3EE"
+                android:strokeWidth="2.5"
+                android:strokeLineCap="round"
+                android:strokeAlpha="0.35"
+                android:pathData="M12.7,19.7 A7.5,7.5 0 0,1 23.3,19.7" />
+
+            <!-- Middle Signal Arc -->
+            <path
+                android:name="wave_2"
+                android:strokeColor="#E2E8F0"
+                android:strokeWidth="2.4"
+                android:strokeLineCap="round"
+                android:strokeAlpha="0.22"
+                android:pathData="M9.16,16.16 A12.5,12.5 0 0,1 26.84,16.16" />
+
+            <!-- Outer Signal Arc -->
+            <path
+                android:name="wave_3"
+                android:strokeColor="#94A3B8"
+                android:strokeWidth="2.3"
+                android:strokeLineCap="round"
+                android:strokeAlpha="0.15"
+                android:pathData="M5.63,12.63 A17.5,17.5 0 0,1 30.37,12.63" />
+        </vector>
+    </aapt:attr>
+
+    <target android:name="core_dot">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="fillAlpha"
+                android:duration="1400"
+                android:valueFrom="0.55"
+                android:valueTo="1.0"
+                android:valueType="floatType"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="wave_1">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="strokeAlpha"
+                android:startOffset="150"
+                android:duration="1400"
+                android:valueFrom="0.22"
+                android:valueTo="1.0"
+                android:valueType="floatType"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="wave_2">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="strokeAlpha"
+                android:startOffset="420"
+                android:duration="1400"
+                android:valueFrom="0.15"
+                android:valueTo="0.90"
+                android:valueType="floatType"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="wave_3">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="strokeAlpha"
+                android:startOffset="700"
+                android:duration="1400"
+                android:valueFrom="0.10"
+                android:valueTo="0.65"
+                android:valueType="floatType"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse" />
+        </aapt:attr>
+    </target>
+</animated-vector>
