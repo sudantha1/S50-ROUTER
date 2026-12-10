@@ -10,21 +10,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object CyberColors {
-    val BgMain = Color(0xFF0A0E17)
-    val BgCard = Color(0xFF121927)
-    val BgCardElevated = Color(0xFF192235)
-    val BgInner = Color(0xFF0D1320)
-    val Border = Color(0xFF222E44)
-    val BorderSubtle = Color(0xFF182235)
-    val BorderHover = Color(0xFF334155)
+    // Video-inspired Matte Charcoal Obsidian Palette
+    val BgMain = Color(0xFF0D0F14)
+    val BgCard = Color(0xFF151821)
+    val BgCardElevated = Color(0xFF1C202C)
+    val BgInner = Color(0xFF10131B)
+    val Border = Color(0xFF252B3B)
+    val BorderSubtle = Color(0xFF1D2230)
+    val BorderHover = Color(0xFF343C52)
+    val RingTrack = Color(0xFF232838)
 
     val TextMain = Color(0xFFF3F6FC)
     val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF8A99B2)
+    val TextMuted = Color(0xFF8892A6)
 
-    val Cyan = Color(0xFF22D3EE)
-    val CyanDark = Color(0xFF0284C7)
-    val Blue = Color(0xFF3B82F6)
+    val Cyan = Color(0xFF06B6D4)
+    val CyanLight = Color(0xFF22D3EE)
+    val CyanDark = Color(0xFF0891B2)
+    val Teal = Color(0xFF14B8A6)
+    val Blue = Color(0xFF2563EB)
     val BlueLight = Color(0xFF60A5FA)
     val Purple = Color(0xFFA855F7)
     val PurpleLight = Color(0xFFC084FC)
@@ -37,11 +41,11 @@ object CyberColors {
     val RedLight = Color(0xFFF87171)
 }
 
-private val DarkCyberScheme = darkColorScheme(
-    primary = CyberColors.Cyan,
+private val DarkMatteScheme = darkColorScheme(
+    primary = CyberColors.CyanLight,
     onPrimary = Color(0xFF05131A),
     primaryContainer = Color(0xFF0E293B),
-    onPrimaryContainer = CyberColors.Cyan,
+    onPrimaryContainer = CyberColors.CyanLight,
     secondary = CyberColors.Purple,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFF261742),
@@ -83,7 +87,7 @@ private val ProTypography = Typography(
 @Composable
 fun ZltS50ProTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = DarkCyberScheme,
+        colorScheme = DarkMatteScheme,
         typography = ProTypography,
         content = content
     )
