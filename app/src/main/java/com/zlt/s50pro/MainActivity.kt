@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -52,7 +51,7 @@ import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.ui.components.FilterChipPill
-import com.zlt.s50pro.ui.components.GlassTopBar
+import com.zlt.s50pro.ui.components.FloatingGlassMenuOverlay
 import com.zlt.s50pro.ui.components.TelegramFloatingBottomBar
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.screens.DashboardScreen
@@ -87,7 +86,6 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     var showRebootDialog by remember { mutableStateOf(false) }
     var preloadedConfigs by remember { mutableStateOf(false) }
 
-    // Background preload of Wi-Fi/APN/DHCP configs as soon as router session connects
     LaunchedEffect(routerState.isConnected) {
         if (routerState.isConnected && !preloadedConfigs) {
             preloadedConfigs = true
@@ -95,17 +93,16 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         }
     }
 
-    // Lottie Splash Screen state (plays Router.json while logging in & loading in background)
     var showSplash by remember { mutableStateOf(true) }
     var minAnimElapsed by remember { mutableStateOf(false) }
     var maxTimeoutHit by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(2700L) // Lets Router.json build-up animation play cleanly
+        delay(2700L)
         minAnimElapsed = true
     }
     LaunchedEffect(Unit) {
-        delay(5000L) // Failsafe so splash never gets stuck if router is offline
+        delay(5000L)
         maxTimeoutHit = true
     }
 
@@ -116,13 +113,20 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         }
     }
 
-    // Compute exact insets so scrollable content glides underneath both Glass Top Bar & Curved Bottom Bar
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val glassContentPadding = PaddingValues(
+
+    // Home starts right at the top (beside the floating 3-dots); sub-tabs leave clearance for the 3-dots pill
+    val homeContentPadding = PaddingValues(
         start = 14.dp,
         end = 14.dp,
-        top = statusBarTop + 76.dp,
+        top = statusBarTop + 12.dp,
+        bottom = navBarBottom + 104.dp
+    )
+    val subPageContentPadding = PaddingValues(
+        start = 14.dp,
+        end = 14.dp,
+        top = statusBarTop + 62.dp,
         bottom = navBarBottom + 104.dp
     )
 
@@ -131,82 +135,74 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             .fillMaxSize()
             .background(CyberColors.BgMain)
     ) {
-        // Layer 1: Full-screen scrollable tab content (scrolls underneath top & bottom glass bars)
-        Crossfade(
-            targetState = selectedTab,
-            animationSpec = tween(durationMillis = 160),
-            label = "tabCrossfade",
-            modifier = Modifier.fillMaxSize()
-        ) { tab ->
-            when (tab) {
-                AppTab.HOME -> DashboardScreen(
-                    state = routerState,
-                    configState = configState,
-                    bandHexMask = vm.currentBandHexMask(),
-                    contentPadding = glassContentPadding,
-                    onToggleBand4g = vm::toggleBand4gSwitch,
-                    onToggleBand = vm::toggleBandSelection,
-                    onSaveBandLock = vm::saveBandLock,
-                    onOpenClients = { vm.selectTab(AppTab.NETWORK) },
-                    onOpenSms = { vm.selectTab(AppTab.SMS) },
-                    onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
-                )
+        // Layer 1: Instant zero-lag tab switcher (scrolls underneath floating glass 3-dots & bottom bar)
+        when (selectedTab) {
+            AppTab.HOME -> DashboardScreen(
+                state = routerState,
+                configState = configState,
+                bandHexMask = vm.currentBandHexMask(),
+                contentPadding = homeContentPadding,
+                onToggleBand4g = vm::toggleBand4gSwitch,
+                onToggleBand = vm::toggleBandSelection,
+                onSaveBandLock = vm::saveBandLock,
+                onOpenClients = { vm.selectTab(AppTab.NETWORK) },
+                onOpenSms = { vm.selectTab(AppTab.SMS) },
+                onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
+            )
 
-                AppTab.NETWORK -> NetworkHubScreen(
-                    routerState = routerState,
-                    configState = configState,
-                    contentPadding = glassContentPadding,
-                    onReloadConfigs = vm::loadAllNetworkConfigs,
-                    onBlockDevice = vm::blockDevice,
-                    onUnblockDevice = vm::unblockDevice,
-                    onSyncBlacklist = vm::syncBlacklist,
-                    onSelectWifiSub = vm::selectWifiSub,
-                    onSaveWifiBasic = vm::saveWifiBasic,
-                    onSaveWifiAdvance = vm::saveWifiAdvance,
-                    onSaveApnMain = vm::saveApnMain,
-                    onSetDefaultApn = vm::setDefaultApn,
-                    onAddCustomApn = vm::addCustomApn,
-                    onDeleteCustomApn = vm::deleteCustomApn,
-                    onResetApn = vm::resetApnProfiles,
-                    onSaveDhcpDns = vm::saveDhcpDns
-                )
+            AppTab.NETWORK -> NetworkHubScreen(
+                routerState = routerState,
+                configState = configState,
+                contentPadding = subPageContentPadding,
+                onReloadConfigs = vm::loadAllNetworkConfigs,
+                onBlockDevice = vm::blockDevice,
+                onUnblockDevice = vm::unblockDevice,
+                onSyncBlacklist = vm::syncBlacklist,
+                onSelectWifiSub = vm::selectWifiSub,
+                onSaveWifiBasic = vm::saveWifiBasic,
+                onSaveWifiAdvance = vm::saveWifiAdvance,
+                onSaveApnMain = vm::saveApnMain,
+                onSetDefaultApn = vm::setDefaultApn,
+                onAddCustomApn = vm::addCustomApn,
+                onDeleteCustomApn = vm::deleteCustomApn,
+                onResetApn = vm::resetApnProfiles,
+                onSaveDhcpDns = vm::saveDhcpDns
+            )
 
-                AppTab.DEVICE -> DeviceWanScreen(
-                    state = routerState,
-                    contentPadding = glassContentPadding
-                )
+            AppTab.DEVICE -> DeviceWanScreen(
+                state = routerState,
+                contentPadding = subPageContentPadding
+            )
 
-                AppTab.SMS -> SmsScreen(
-                    state = routerState,
-                    contentPadding = glassContentPadding,
-                    onFetchBox = vm::fetchSmsBox,
-                    onMarkRead = vm::markSmsRead,
-                    onDeleteSms = vm::deleteSms,
-                    onSendSms = vm::sendSms
-                )
+            AppTab.SMS -> SmsScreen(
+                state = routerState,
+                contentPadding = subPageContentPadding,
+                onFetchBox = vm::fetchSmsBox,
+                onMarkRead = vm::markSmsRead,
+                onDeleteSms = vm::deleteSms,
+                onSendSms = vm::sendSms
+            )
 
-                AppTab.V2RAY -> V2RayScreen(
-                    state = v2rayState,
-                    contentPadding = glassContentPadding,
-                    onServiceAction = vm::runV2RayServiceAction,
-                    onPing = vm::runV2RayPing,
-                    onCheckIp = vm::fetchV2RayIp,
-                    onToggleUdp = vm::toggleV2RayUdp,
-                    onToggleAutoStart = vm::toggleV2RayAutoStart,
-                    onReloadProfiles = vm::fetchV2RayProfiles,
-                    onActivateProfile = vm::activateV2RayProfile,
-                    onDeleteProfile = vm::deleteV2RayProfile,
-                    onImportLink = vm::importV2RayLink
-                )
-            }
+            AppTab.V2RAY -> V2RayScreen(
+                state = v2rayState,
+                contentPadding = subPageContentPadding,
+                onServiceAction = vm::runV2RayServiceAction,
+                onPing = vm::runV2RayPing,
+                onCheckIp = vm::fetchV2RayIp,
+                onToggleUdp = vm::toggleV2RayUdp,
+                onToggleAutoStart = vm::toggleV2RayAutoStart,
+                onReloadProfiles = vm::fetchV2RayProfiles,
+                onActivateProfile = vm::activateV2RayProfile,
+                onDeleteProfile = vm::deleteV2RayProfile,
+                onImportLink = vm::importV2RayLink
+            )
         }
 
-        // Layer 2: Stationary Glass Top Bar (No "Live" pill, Minimalist XML Animation)
-        GlassTopBar(
+        // Layer 2: Stationary Floating 3-Dots Glass Menu (Refresh, Settings, Reboot)
+        FloatingGlassMenuOverlay(
             onRefresh = { vm.manualRefreshCurrentTab() },
             onOpenSettings = { vm.openLoginDialog() },
-            onOpenReboot = { showRebootDialog = true },
-            modifier = Modifier.align(Alignment.TopCenter)
+            onOpenReboot = { showRebootDialog = true }
         )
 
         // Layer 3: Floating Curved Telegram-Style Glass Bottom Bar
@@ -217,10 +213,10 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
-        // Layer 4: Full-screen Lottie Loading Splash Overlay (Router.json)
+        // Layer 4: Full-screen Lottie Loading Splash Overlay
         AnimatedVisibility(
             visible = showSplash,
-            exit = fadeOut(animationSpec = tween(420)),
+            exit = fadeOut(animationSpec = tween(360)),
             modifier = Modifier.fillMaxSize()
         ) {
             RouterLottieSplashOverlay(
@@ -233,7 +229,6 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         }
     }
 
-    // Login & Poll Settings Dialog (waits until splash finishes so it doesn't cover animation)
     if (!showSplash && routerState.needsLogin) {
         var user by remember { mutableStateOf(vm.getSavedUsername()) }
         var pass by remember { mutableStateOf(vm.getSavedPassword()) }
@@ -241,7 +236,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         AlertDialog(
             onDismissRequest = { vm.dismissLoginDialog() },
             containerColor = CyberColors.BgCard,
-            title = { Text("Router Login & Settings", color = CyberColors.CyanLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            title = { Text("Router Login & Settings", color = CyberColors.Primary, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -280,7 +275,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 Button(
                     onClick = { vm.saveCredentialsAndLogin(user, pass) },
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.CyanDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.PrimaryDark)
                 ) { Text("Save & Connect", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -291,12 +286,11 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         )
     }
 
-    // Reboot Confirmation Dialog
     if (showRebootDialog) {
         AlertDialog(
             onDismissRequest = { showRebootDialog = false },
             containerColor = CyberColors.BgCard,
-            title = { Text("Reboot ZLT S50?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            title = { Text("Reboot ZLT S50?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Are you sure you want to reboot the router? Connection will drop for ~60–90 seconds.", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
                 Button(
@@ -304,7 +298,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         vm.rebootRouter()
                         showRebootDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
                 ) { Text("Reboot", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
