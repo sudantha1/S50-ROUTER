@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -446,7 +447,7 @@ fun V2RayScreen(
                 if (state.profiles.isEmpty()) {
                     Text("No saved profiles found.", color = CyberColors.TextMuted, fontSize = 13.5.sp)
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         state.profiles.forEach { p ->
                             ProfileRowItem(
                                 profile = p,
@@ -545,70 +546,87 @@ private fun ProfileRowItem(
             .clip(RoundedCornerShape(13.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(13.dp))
-            .padding(13.dp)
+            .padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // Top Row: Full-width Profile Name, ACTIVE pill & Server Host
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(if (profile.current) CyberColors.Green.copy(alpha = 0.16f) else CyberColors.BgCardElevated),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.VpnKey,
+                    contentDescription = null,
+                    tint = if (profile.current) CyberColors.GreenLight else CyberColors.PurpleLight,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = profile.name,
+                        color = CyberColors.TextMain,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (profile.current) {
+                        MiniTag("ACTIVE", CyberColors.GreenLight)
+                    }
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = profile.server,
+                    color = CyberColors.TextMuted,
+                    fontSize = 12.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        HorizontalDivider(color = CyberColors.BorderSubtle)
+
+        // Bottom Row: Protocol Tags on Left, Action Buttons on Right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (profile.current) CyberColors.Green.copy(alpha = 0.16f) else CyberColors.BgCardElevated),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VpnKey,
-                        contentDescription = null,
-                        tint = if (profile.current) CyberColors.GreenLight else CyberColors.PurpleLight,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            profile.name,
-                            color = CyberColors.TextMain,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (profile.current) MiniTag("ACTIVE", CyberColors.GreenLight)
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        profile.server,
-                        color = CyberColors.TextMuted,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                MiniTag(profile.protocol.uppercase(Locale.US), CyberColors.PurpleLight)
+                MiniTag(profile.network.uppercase(Locale.US), CyberColors.CyanLight)
+                MiniTag(profile.security.uppercase(Locale.US), CyberColors.GreenLight)
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (profile.current) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
                             .background(CyberColors.Green.copy(alpha = 0.15f))
                             .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Rounded.Check, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(16.dp))
-                            Text("Active", color = CyberColors.GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Active", color = CyberColors.GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold, softWrap = false)
                         }
                     }
                 } else {
@@ -621,7 +639,7 @@ private fun ProfileRowItem(
                     ) {
                         Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Activate", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Activate", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, softWrap = false)
                     }
                     Button(
                         onClick = onDelete,
@@ -635,14 +653,6 @@ private fun ProfileRowItem(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(9.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MiniTag(profile.protocol.uppercase(Locale.US), CyberColors.PurpleLight)
-            MiniTag(profile.network.uppercase(Locale.US), CyberColors.CyanLight)
-            MiniTag(profile.security.uppercase(Locale.US), CyberColors.GreenLight)
-        }
     }
 }
 
@@ -655,6 +665,13 @@ private fun MiniTag(text: String, color: Color) {
             .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
             .padding(horizontal = 7.dp, vertical = 3.dp)
     ) {
-        Text(text, color = color, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = text,
+            color = color,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
