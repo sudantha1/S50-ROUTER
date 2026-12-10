@@ -100,6 +100,10 @@ fun DashboardScreen(
     val (sessDlVal, sessDlUnit) = splitValueUnit(state.totalDlText)
     val (sessUlVal, sessUlUnit) = splitValueUnit(state.totalUlText)
 
+    val cleanOperator = remember(state.operatorName) {
+        state.operatorName.replace(Regex("\\s+internet$", RegexOption.IGNORE_CASE), "").trim()
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -107,13 +111,13 @@ fun DashboardScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Clean Non-Truncated Router Header (Aligned cleanly beside floating 3-dots button)
+        // 1. Sleek Structured Home Header (Cleanly aligned beside top-right 3-dots glass button)
         item(key = "header_strip") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 54.dp), // Keeps clear of the top-right 3-dots glass button
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(end = 56.dp, top = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -122,18 +126,18 @@ fun DashboardScreen(
                     Text(
                         text = state.boardModel.uppercase(Locale.US),
                         color = CyberColors.TextMain,
-                        fontSize = 20.sp,
+                        fontSize = 23.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
+                        letterSpacing = 0.4.sp,
                         maxLines = 1,
                         softWrap = false
                     )
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(7.dp))
                             .background(CyberColors.Primary.copy(alpha = 0.14f))
-                            .border(1.dp, CyberColors.Primary.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                            .border(1.dp, CyberColors.Primary.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.5.dp)
                     ) {
                         Text(
                             text = "PRO",
@@ -152,7 +156,7 @@ fun DashboardScreen(
                                 if (state.caActive) CyberColors.Secondary.copy(alpha = 0.4f) else CyberColors.Border,
                                 RoundedCornerShape(999.dp)
                             )
-                            .padding(horizontal = 9.dp, vertical = 2.dp)
+                            .padding(horizontal = 9.dp, vertical = 2.5.dp)
                     ) {
                         Text(
                             text = if (state.caActive) "LTE+ CA" else state.networkMode,
@@ -164,24 +168,15 @@ fun DashboardScreen(
                     }
                 }
 
-                // Full Firmware & Hardware version with zero truncation
-                Text(
-                    text = "FW ${state.fwVersion}  ·  HW ${state.hwVersion}",
-                    color = CyberColors.TextSecondary,
-                    fontSize = 12.5.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    softWrap = false
-                )
-
-                Text(
-                    text = "PCI ${state.pci}  ·  EARFCN ${state.freq}",
-                    color = CyberColors.TextMuted,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                // Compact Metadata Pills (replaces raw stacked text lines)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HeaderMetaPill("FW ${state.fwVersion}")
+                    HeaderMetaPill("HW ${state.hwVersion}")
+                    HeaderMetaPill("Up ${state.uptimeText}", CyberColors.Primary)
+                }
             }
         }
 
@@ -193,7 +188,6 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Left Node: Operator & Signal Bars
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(1.05f)
@@ -209,16 +203,15 @@ fun DashboardScreen(
                         SignalBarsIndicator(level = state.signalLevel, barWidth = 5.dp, maxHeight = 24.dp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = state.operatorName.removeSuffix(" Internet"),
+                            text = cleanOperator,
                             color = CyberColors.TextSecondary,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Connector: Live DL / UL Speed Arrows
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(1.15f)
@@ -256,7 +249,6 @@ fun DashboardScreen(
                         }
                     }
 
-                    // Center Node: Router Icon
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(0.95f)
@@ -275,7 +267,6 @@ fun DashboardScreen(
                         Text("Router", color = CyberColors.TextMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
 
-                    // Right Node: Connected Devices Box
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
@@ -347,7 +338,7 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Compact Cellular Spec Sheet
+        // 3. Compact Cellular Spec Sheet (Zero truncation on any tile)
         item(key = "cell_specs") {
             CyberCard(contentPadding = 15.dp) {
                 Row(
@@ -383,18 +374,18 @@ fun DashboardScreen(
                         CompactSpecItem("eNB ID", state.enodebId, Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CompactSpecItem("PLMN", state.plmn, Modifier.weight(1f))
+                        CompactSpecItem("PCI", "${state.pci} (${state.plmn})", Modifier.weight(1f))
                         CompactSpecItem("WIDTH", "${state.bandwidth} MHz", Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CompactSpecItem("BAND", "B${state.band} (${state.freq})", Modifier.weight(1f), CyberColors.Primary)
-                        CompactSpecItem("CQI / MCS", "${state.cqi} / ${state.dlMcs}·${state.ulMcs}", Modifier.weight(1f))
+                        CompactSpecItem("MCS", "${state.dlMcs}/${state.ulMcs} · Q${state.cqi}", Modifier.weight(1f))
                     }
                 }
             }
         }
 
-        // 4. 4G LTE SIGNAL — 2x2 Circular Ring Gauges (Harmonious 3-color system)
+        // 4. 4G LTE SIGNAL — 2x2 Circular Ring Gauges
         item(key = "lte_signal_rings") {
             CyberCard {
                 SectionHeader(
@@ -742,6 +733,27 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun HeaderMetaPill(text: String, textColor: Color = CyberColors.TextSecondary) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(CyberColors.BgCard)
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
 private fun MiniRadioBadge(text: String, active: Boolean, color: Color) {
     Row(
         modifier = Modifier
@@ -773,15 +785,16 @@ private fun CompactSpecItem(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = CyberColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        Text(label, color = CyberColors.TextMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = value.ifBlank { "-" },
             color = valueColor,
-            fontSize = 12.sp,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
