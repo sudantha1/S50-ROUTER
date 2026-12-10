@@ -939,4 +939,280 @@ fun NetworkHubScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 KeyValueRow("LAN Gateway IP", pool.lanIp, CyberColors.CyanLight)
                                 KeyValueRow("DHCP Server", if (pool.enabled) "Enabled" else "Disabled", if (pool.enabled) CyberColors.GreenLight else CyberColors.TextMuted, monospace = false)
-                                KeyValueRow("Subnet Mask
+                                KeyValueRow("Subnet Mask", pool.netmask)
+                                KeyValueRow("IP Pool Range", "${pool.startIp} – ${pool.endIp}")
+                                KeyValueRow("Interface / MAC", "${pool.iface} · ${pool.mac}")
+                            }
+                        }
+                    }
+                }
+
+                item(key = "dhcp_leases") {
+                    CyberCard {
+                        SectionHeader(
+                            title = "DHCP LEASES (${configState.dhcpLeases.size})",
+                            icon = Icons.Rounded.SettingsEthernet,
+                            iconTint = CyberColors.CyanLight
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        if (configState.dhcpLeases.isEmpty()) {
+                            Text("No active DHCP leases found.", color = CyberColors.TextMuted, fontSize = 13.5.sp)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                configState.dhcpLeases.forEach { lease ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(CyberColors.BgInner)
+                                            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(11.dp))
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(lease.hostname, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text(lease.ip, color = CyberColors.CyanLight, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text(lease.mac, color = CyberColors.TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                            Text("Exp: ${lease.expires}", color = CyberColors.TextMuted, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "ip_reservations") {
+                    CyberCard {
+                        SectionHeader(
+                            title = "IP RESERVATIONS (${configState.ipReservations.size})",
+                            icon = Icons.Rounded.Shield,
+                            iconTint = CyberColors.GreenLight
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        if (configState.ipReservations.isEmpty()) {
+                            Text("No static IP reservations configured.", color = CyberColors.TextMuted, fontSize = 13.5.sp)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                configState.ipReservations.forEach { r ->
+                                    KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.CyanLight)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingBlock?.let { (mac, host, subcmd) ->
+        val bandLabel = if (subcmd == "0") "5G" else "2.4G"
+        val display = if (host.isNotBlank() && host != "*") host else mac
+        AlertDialog(
+            onDismissRequest = { pendingBlock = null },
+            containerColor = CyberColors.BgCard,
+            title = { Text("Block Device?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Block \"$display\" ($mac) on $bandLabel Wi-Fi?", color = CyberColors.TextMain, fontSize = 14.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onBlockDevice(mac, host, subcmd)
+                        manualMac = ""
+                        manualRemark = ""
+                        pendingBlock = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                ) { Text("Block", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBlock = null }) { Text("Cancel", color = CyberColors.TextMuted, fontSize = 14.sp) }
+            }
+        )
+    }
+
+    if (confirmResetApn) {
+        AlertDialog(
+            onDismissRequest = { confirmResetApn = false },
+            containerColor = CyberColors.BgCard,
+            title = { Text("Reset APN List?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Restore APN profiles to factory defaults?", color = CyberColors.TextMain, fontSize = 14.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onResetApn()
+                        confirmResetApn = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                ) { Text("Reset", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResetApn = false }) { Text("Cancel", color = CyberColors.TextMuted, fontSize = 14.sp) }
+            }
+        )
+    }
+}
+
+/* ==================== Shared Helpers ==================== */
+
+@Composable
+private fun InfoBanner(text: String, color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(11.dp))
+            .background(color.copy(alpha = 0.12f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(11.dp))
+            .padding(horizontal = 13.dp, vertical = 10.dp)
+    ) {
+        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun SmallStatusBadge(text: String, color: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(text, color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
+    }
+}
+
+@Composable
+private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
+    val is5g = client.band == "5G"
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
+            .background(CyberColors.BgInner)
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(13.dp))
+            .padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(CyberColors.BgCardElevated),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight, modifier = Modifier.size(22.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            text = if (client.host == "*") "Unknown Device" else client.host,
+                            color = CyberColors.TextMain,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        SmallStatusBadge(client.band, if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight)
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(client.ip, color = CyberColors.CyanLight, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = onBlock,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(9.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.18f))
+            ) {
+                Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(17.dp))
+                Spacer(modifier = Modifier.width(5.dp))
+                Text("Block", color = CyberColors.RedLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        HorizontalDivider(color = CyberColors.BorderSubtle)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(client.mac, color = CyberColors.TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (client.rssi.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(15.dp))
+                        Text("${client.rssi} dBm", color = CyberColors.TextSecondary, fontSize = 12.sp)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.PurpleLight, modifier = Modifier.size(14.dp))
+                    Text(formatLinkRate(client.txRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(14.dp))
+                    Text(formatLinkRate(client.rxRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(CyberColors.BgInner)
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(12.dp))
+            .padding(13.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(entry.remarks.ifBlank { "Unnamed Device" }, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                SmallStatusBadge(entry.band, if (entry.band == "5G") CyberColors.PurpleLight else CyberColors.CyanLight)
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(entry.mac, color = CyberColors.TextMuted, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace)
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Button(
+            onClick = onUnblock,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(9.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Green.copy(alpha = 0.18f))
+        ) {
+            Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(17.dp))
+            Spacer(modifier = Modifier.width(5.dp))
+            Text("Unblock", color = CyberColors.GreenLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun formatLinkRate(rateStr: String): String {
+    val n = rateStr.toFloatOrNull() ?: return "-"
+    if (n <= 0f) return "-"
+    return if (n >= 1000f) String.format(Locale.US, "%.1fM", n / 1000f) else "${n.toInt()}K"
+}
