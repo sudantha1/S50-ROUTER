@@ -72,6 +72,7 @@ import java.util.Locale
 @Composable
 fun V2RayScreen(
     state: V2RayUiState,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     onServiceAction: (action: String, label: String) -> Unit,
     onPing: () -> Unit,
     onCheckIp: () -> Unit,
@@ -102,8 +103,8 @@ fun V2RayScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header Status Banner
         item(key = "v2_header") {
@@ -117,7 +118,7 @@ fun V2RayScreen(
                         )
                     )
                     .border(1.dp, CyberColors.Purple.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                    .padding(horizontal = 15.dp, vertical = 13.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -142,8 +143,8 @@ fun V2RayScreen(
                     )
                     Text(
                         text = state.busyLabel,
-                        color = CyberColors.Cyan,
-                        fontSize = 11.5.sp,
+                        color = CyberColors.CyanLight,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         softWrap = false
                     )
@@ -160,41 +161,41 @@ fun V2RayScreen(
                         .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 13.dp) {
+                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 14.dp) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("XRAY CORE", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("XRAY CORE", color = CyberColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 if (watchUp) "WD: ON" else "WD: OFF",
                                 color = if (watchUp) CyberColors.GreenLight else CyberColors.RedLight,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(7.dp))
                         Text(
                             if (xrayUp) "Running" else "Stopped",
                             color = if (xrayUp) CyberColors.GreenLight else CyberColors.RedLight,
-                            fontSize = 21.sp,
+                            fontSize = 23.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text("Runtime: ${state.runtime}", color = CyberColors.TextMuted, fontSize = 11.sp)
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text("Runtime: ${state.runtime}", color = CyberColors.TextMuted, fontSize = 12.sp)
                     }
 
-                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 13.dp) {
+                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 14.dp) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("TUNNEL", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("TUNNEL", color = CyberColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 "tun0: ${state.tun0.uppercase(Locale.US)}",
                                 color = if (tun0Up) CyberColors.GreenLight else if (!state.udpEnabled && xrayUp) CyberColors.AmberLight else CyberColors.RedLight,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(tunLabel, color = tunColor, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text("${state.protocol} · ${state.network}", color = CyberColors.TextMuted, fontSize = 11.sp)
+                        Spacer(modifier = Modifier.height(7.dp))
+                        Text(tunLabel, color = tunColor, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text("${state.protocol} · ${state.network}", color = CyberColors.TextMuted, fontSize = 12.sp)
                     }
                 }
 
@@ -204,29 +205,29 @@ fun V2RayScreen(
                         .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 13.dp) {
+                    CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 14.dp) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("PUBLIC IP", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            SmallActionChip("Check", Icons.Rounded.Public, CyberColors.Cyan, true, onCheckIp)
+                            Text("PUBLIC IP", color = CyberColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            SmallActionChip("Check", Icons.Rounded.Public, CyberColors.CyanLight, true, onCheckIp)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             state.publicIp,
-                            color = CyberColors.Cyan,
-                            fontSize = 16.sp,
+                            color = CyberColors.CyanLight,
+                            fontSize = 17.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Exit: ${state.countryText}",
                             color = CyberColors.TextMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -237,14 +238,14 @@ fun V2RayScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .padding(start = 13.dp, end = 13.dp, top = 13.dp)
+                                .padding(start = 14.dp, end = 14.dp, top = 14.dp)
                         ) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("LATENCY", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("LATENCY", color = CyberColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 SmallActionChip("Ping", Icons.Rounded.Bolt, CyberColors.PurpleLight, !state.isBusy, onPing)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -254,11 +255,11 @@ fun V2RayScreen(
                                 state.pingMs <= 450 -> CyberColors.AmberLight
                                 else -> CyberColors.RedLight
                             }
-                            Text(state.pingText, color = pColor, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(state.pingText, color = pColor, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                             val avg = if (state.pingHistory.isNotEmpty()) {
                                 "Avg ${state.pingHistory.average().toInt()} ms"
                             } else "Tap Ping to test"
-                            Text(avg, color = CyberColors.TextMuted, fontSize = 10.5.sp)
+                            Text(avg, color = CyberColors.TextMuted, fontSize = 11.5.sp)
                         }
                         SparklineChart(
                             data = state.pingHistory.map { it.toFloat() },
@@ -268,7 +269,7 @@ fun V2RayScreen(
                             maxPoints = 20,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(26.dp)
+                                .height(28.dp)
                         )
                     }
                 }
@@ -298,22 +299,22 @@ fun V2RayScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(11.dp))
                         .background(Color(0xFF070B12))
-                        .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(10.dp))
-                        .padding(11.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(11.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     state.logs.takeLast(5).forEach { log ->
                         val msgColor = when (log.type) {
                             "ok" -> CyberColors.GreenLight
                             "err" -> CyberColors.RedLight
-                            else -> CyberColors.Cyan
+                            else -> CyberColors.CyanLight
                         }
                         Text(
                             text = "[${log.time}] ${log.message}",
                             color = msgColor,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -326,11 +327,11 @@ fun V2RayScreen(
         // Active Configuration & Toggles
         item(key = "v2_config") {
             CyberCard {
-                SectionHeader("CONFIGURATION & TOGGLES", Icons.Rounded.Tune, CyberColors.Cyan)
+                SectionHeader("CONFIGURATION & TOGGLES", Icons.Rounded.Tune, CyberColors.CyanLight)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KeyValueRow("Server Host", state.server, CyberColors.Cyan)
+                    KeyValueRow("Server Host", state.server, CyberColors.CyanLight)
                     KeyValueRow("Protocol / Network", "${state.protocol} / ${state.network}")
                     KeyValueRow("Services", "${state.xray} / ${state.tun2socks} / ${state.tun0}", CyberColors.TextSecondary)
 
@@ -374,15 +375,15 @@ fun V2RayScreen(
                             }
                         }
                     },
-                    placeholder = { Text("Paste vless://, vmess://, or trojan:// link...", fontSize = 12.sp) },
+                    placeholder = { Text("Paste vless://, vmess://, or trojan:// link...", fontSize = 13.sp) },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = cyberInputColors()
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(9.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -392,9 +393,9 @@ fun V2RayScreen(
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
-                        placeholder = { Text("Profile Name", fontSize = 12.sp) },
+                        placeholder = { Text("Profile Name", fontSize = 13.sp) },
                         singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(11.dp),
                         modifier = Modifier.weight(1f),
                         colors = cyberInputColors()
                     )
@@ -407,12 +408,13 @@ fun V2RayScreen(
                             }
                         },
                         enabled = !state.isBusy,
-                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                        shape = RoundedCornerShape(11.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberColors.PurpleDark)
                     ) {
-                        Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text("Import", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Import", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -424,17 +426,17 @@ fun V2RayScreen(
                 SectionHeader(
                     title = "SAVED PROFILES (${state.profiles.size})",
                     icon = Icons.Rounded.Dns,
-                    iconTint = CyberColors.Cyan,
+                    iconTint = CyberColors.CyanLight,
                     trailing = {
                         Button(
                             onClick = onReloadProfiles,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reload", color = CyberColors.TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Reload", color = CyberColors.TextMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
@@ -442,7 +444,7 @@ fun V2RayScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (state.profiles.isEmpty()) {
-                    Text("No saved profiles found.", color = CyberColors.TextMuted, fontSize = 12.sp)
+                    Text("No saved profiles found.", color = CyberColors.TextMuted, fontSize = 13.5.sp)
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         state.profiles.forEach { p ->
@@ -463,8 +465,8 @@ fun V2RayScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             containerColor = CyberColors.BgCard,
-            title = { Text("Delete Profile?", color = CyberColors.RedLight, fontWeight = FontWeight.Bold) },
-            text = { Text("Delete saved profile \"${profile.name}\"?", color = CyberColors.TextMain) },
+            title = { Text("Delete Profile?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Delete saved profile \"${profile.name}\"?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -472,10 +474,10 @@ fun V2RayScreen(
                         pendingDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
-                ) { Text("Delete", color = Color.White, fontWeight = FontWeight.Bold) }
+                ) { Text("Delete", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = CyberColors.TextMuted) }
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = CyberColors.TextMuted, fontSize = 14.sp) }
             }
         )
     }
@@ -491,16 +493,16 @@ private fun SmallActionChip(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
-            .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
-        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Text(label, color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
     }
 }
 
@@ -517,13 +519,13 @@ private fun ControlActionButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 6.dp),
-        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp),
+        shape = RoundedCornerShape(11.dp),
         colors = ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = 0.16f))
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, softWrap = false)
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(text, color = accent, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
     }
 }
 
@@ -540,10 +542,10 @@ private fun ProfileRowItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(13.dp))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(12.dp))
-            .padding(12.dp)
+            .border(1.dp, border, RoundedCornerShape(13.dp))
+            .padding(13.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -552,13 +554,13 @@ private fun ProfileRowItem(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(if (profile.current) CyberColors.Green.copy(alpha = 0.16f) else CyberColors.BgCardElevated),
                     contentAlignment = Alignment.Center
                 ) {
@@ -566,7 +568,7 @@ private fun ProfileRowItem(
                         imageVector = Icons.Rounded.VpnKey,
                         contentDescription = null,
                         tint = if (profile.current) CyberColors.GreenLight else CyberColors.PurpleLight,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -574,17 +576,18 @@ private fun ProfileRowItem(
                         Text(
                             profile.name,
                             color = CyberColors.TextMain,
-                            fontSize = 13.5.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         if (profile.current) MiniTag("ACTIVE", CyberColors.GreenLight)
                     }
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         profile.server,
                         color = CyberColors.TextMuted,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -598,46 +601,46 @@ private fun ProfileRowItem(
                 if (profile.current) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(9.dp))
                             .background(CyberColors.Green.copy(alpha = 0.15f))
-                            .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                            .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(14.dp))
-                            Text("Active", color = CyberColors.GreenLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(16.dp))
+                            Text("Active", color = CyberColors.GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 } else {
                     Button(
                         onClick = onActivate,
                         enabled = enabled,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberColors.PurpleDark)
                     ) {
-                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Activate", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Activate", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = onDelete,
                         enabled = enabled,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.18f))
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.RedLight, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.RedLight, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(9.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MiniTag(profile.protocol.uppercase(Locale.US), CyberColors.PurpleLight)
-            MiniTag(profile.network.uppercase(Locale.US), CyberColors.Cyan)
+            MiniTag(profile.network.uppercase(Locale.US), CyberColors.CyanLight)
             MiniTag(profile.security.uppercase(Locale.US), CyberColors.GreenLight)
         }
     }
@@ -647,11 +650,11 @@ private fun ProfileRowItem(
 private fun MiniTag(text: String, color: Color) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(5.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 3.dp)
     ) {
-        Text(text, color = color, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = color, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
     }
 }
