@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,21 +58,9 @@ fun DeviceWanScreen(
     var subTab by remember { mutableIntStateOf(0) } // 0 = Device Info, 1 = WAN & CA
 
     val cpuPct = (state.cpuUsage ?: 0f).coerceIn(0f, 100f)
-    val cpuColor = when {
-        cpuPct < 50f -> CyberColors.CyanLight
-        cpuPct < 80f -> CyberColors.Amber
-        else -> CyberColors.RedLight
-    }
-    val ramColor = when {
-        state.memUsedPercent < 65 -> CyberColors.PurpleLight
-        state.memUsedPercent < 85 -> CyberColors.Amber
-        else -> CyberColors.RedLight
-    }
-    val flashColor = when {
-        state.flashUsedPercent < 70 -> CyberColors.Green
-        state.flashUsedPercent < 88 -> CyberColors.Amber
-        else -> CyberColors.RedLight
-    }
+    val cpuColor = if (cpuPct >= 80f) CyberColors.Danger else CyberColors.Primary
+    val ramColor = if (state.memUsedPercent >= 85) CyberColors.Danger else CyberColors.Secondary
+    val flashColor = if (state.flashUsedPercent >= 88) CyberColors.Danger else CyberColors.Primary
 
     LazyColumn(
         modifier = Modifier
@@ -89,29 +76,28 @@ fun DeviceWanScreen(
                     "WAN & CA Details" to Icons.Rounded.CellTower
                 ),
                 selectedIndex = subTab,
-                accent = CyberColors.CyanLight,
+                accent = CyberColors.Primary,
                 onSelect = { subTab = it }
             )
         }
 
         if (subTab == 0) {
-            // 1. Running Time & Live CPU Sparkline Card
             item(key = "dev_uptime") {
                 CyberCard(contentPadding = 0.dp) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp)) {
                         SectionHeader(
                             title = "SYSTEM RUNTIME",
                             icon = Icons.Rounded.Schedule,
-                            iconTint = CyberColors.CyanLight,
+                            iconTint = CyberColors.Primary,
                             trailing = {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(CyberColors.Green.copy(alpha = 0.14f))
-                                        .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                                        .background(CyberColors.Secondary.copy(alpha = 0.14f))
+                                        .border(1.dp, CyberColors.Secondary.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
-                                    Text(state.systemKernel, color = CyberColors.GreenLight, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                    Text(state.systemKernel, color = CyberColors.Secondary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         )
@@ -124,7 +110,7 @@ fun DeviceWanScreen(
                             Column {
                                 Text(
                                     text = state.runningTimeClock,
-                                    color = CyberColors.CyanLight,
+                                    color = CyberColors.Primary,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = FontFamily.Monospace
@@ -146,7 +132,7 @@ fun DeviceWanScreen(
                         data = state.cpuHistory,
                         minVal = 0f,
                         maxVal = maxOf(35f, (state.cpuHistory.maxOrNull() ?: 35f) * 1.15f),
-                        lineColor = CyberColors.CyanLight,
+                        lineColor = CyberColors.Primary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
@@ -154,13 +140,12 @@ fun DeviceWanScreen(
                 }
             }
 
-            // 2. 3-Ring Hardware Utilization (CPU, RAM, FLASH)
             item(key = "hw_rings") {
                 CyberCard {
                     SectionHeader(
                         title = "HARDWARE TELEMETRY",
                         icon = Icons.Rounded.Memory,
-                        iconTint = CyberColors.PurpleLight
+                        iconTint = CyberColors.Primary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -208,13 +193,13 @@ fun DeviceWanScreen(
                         Text("System RAM (${state.memStatus})", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${String.format(Locale.US, "%.1f", usedRamMb)} / ${String.format(Locale.US, "%.1f", totalRamMb)} MB",
-                            color = CyberColors.PurpleLight,
+                            color = CyberColors.Secondary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    AnimatedMetricBar(state.memUsedPercent, CyberColors.PurpleDark, CyberColors.PurpleLight)
+                    AnimatedMetricBar(state.memUsedPercent, CyberColors.SecondaryDark, CyberColors.Secondary)
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
                         "Free: ${state.memFreeKb} kB · Cache: ${state.memCacheKb} kB · tmpfs: ${state.tmpfsKb} kB",
@@ -230,13 +215,13 @@ fun DeviceWanScreen(
                         Text("FLASH Storage (${state.flashStatus})", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB",
-                            color = CyberColors.GreenLight,
+                            color = CyberColors.Primary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    AnimatedMetricBar(state.flashUsedPercent, Color(0xFF059669), CyberColors.GreenLight)
+                    AnimatedMetricBar(state.flashUsedPercent, CyberColors.PrimaryDark, CyberColors.Primary)
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
                         "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB",
@@ -246,18 +231,17 @@ fun DeviceWanScreen(
                 }
             }
 
-            // 3. Device & Version Info
             item(key = "device_version") {
                 CyberCard {
-                    SectionHeader("DEVICE & VERSION INFO", Icons.Rounded.Storage, CyberColors.CyanLight)
+                    SectionHeader("DEVICE & VERSION INFO", Icons.Rounded.Storage, CyberColors.Primary)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KeyValueRow("Model", state.boardModel, CyberColors.CyanLight)
+                        KeyValueRow("Model", state.boardModel, CyberColors.Primary)
                         KeyValueRow("Software Version", state.fwVersion)
                         KeyValueRow("Hardware Version", state.hwVersion)
                         CopyableKeyValueRow("Serial Number (SN)", state.deviceSn, CyberColors.TextMain)
-                        KeyValueRow("Config / Build", state.configVersion, CyberColors.PurpleLight)
+                        KeyValueRow("Config / Build", state.configVersion, CyberColors.Secondary)
                         KeyValueRow("Build Date", state.buildDate)
                         KeyValueRow("Linux Kernel", state.systemKernel)
                         KeyValueRow("ETH0 Firmware", state.eth0FwVersion)
@@ -265,32 +249,31 @@ fun DeviceWanScreen(
                 }
             }
 
-            // 4. Modem & SIM Info
             item(key = "modem_sim") {
                 CyberCard {
                     SectionHeader(
                         title = "MODEM & SIM INFO",
                         icon = Icons.Rounded.SimCard,
-                        iconTint = CyberColors.GreenLight,
+                        iconTint = CyberColors.Secondary,
                         trailing = {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(CyberColors.Green.copy(alpha = 0.14f))
-                                    .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                                    .background(CyberColors.Secondary.copy(alpha = 0.14f))
+                                    .border(1.dp, CyberColors.Secondary.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
-                                Text(state.simSlot, color = CyberColors.GreenLight, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                Text(state.simSlot, color = CyberColors.Secondary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CopyableKeyValueRow("IMEI", state.imei, CyberColors.CyanLight)
+                        CopyableKeyValueRow("IMEI", state.imei, CyberColors.Primary)
                         CopyableKeyValueRow("IMSI", state.imsi)
                         CopyableKeyValueRow("ICCID", state.iccid)
-                        CopyableKeyValueRow("MSISDN (Number)", state.msisdn, CyberColors.GreenLight)
+                        CopyableKeyValueRow("MSISDN (Number)", state.msisdn, CyberColors.Secondary)
                         KeyValueRow("Module Type", state.moduleType)
                         CopyableKeyValueRow("Module SN", state.moduleSn)
                         KeyValueRow("Module Software", state.moduleSoftVer)
@@ -299,33 +282,32 @@ fun DeviceWanScreen(
                 }
             }
         } else {
-            // WAN & CA Details Sub-Tab
             item(key = "wan_params") {
                 CyberCard {
                     SectionHeader(
                         title = "MOBILE NETWORK (CMD 205)",
                         icon = Icons.Rounded.CellTower,
-                        iconTint = CyberColors.CyanLight,
+                        iconTint = CyberColors.Primary,
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SignalBarsIndicator(level = state.signalLevel, barWidth = 4.dp, maxHeight = 17.dp)
-                                Text("${state.signalLevel}/5", color = CyberColors.CyanLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("${state.signalLevel}/5", color = CyberColors.Primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KeyValueRow("Network Mode", state.networkMode, CyberColors.CyanLight)
+                        KeyValueRow("Network Mode", state.networkMode, CyberColors.Primary)
                         KeyValueRow("Operator", state.operatorName, monospace = false)
                         KeyValueRow("PLMN / FPLMN", "${state.plmn} / ${state.fplmn}")
-                        KeyValueRow("RSRP / RSSI", "${state.rsrp?.toInt() ?: "-"} dBm / ${state.rssi} dBm", CyberColors.GreenLight)
-                        KeyValueRow("SINR / RSRQ", "${state.sinr?.toInt() ?: "-"} dB / ${state.rsrq?.toInt() ?: "-"} dB", CyberColors.CyanLight)
-                        KeyValueRow("Current Band / BW", "B${state.band} · ${state.bandwidth} MHz", CyberColors.CyanLight)
+                        KeyValueRow("RSRP / RSSI", "${state.rsrp?.toInt() ?: "-"} dBm / ${state.rssi} dBm", CyberColors.Secondary)
+                        KeyValueRow("SINR / RSRQ", "${state.sinr?.toInt() ?: "-"} dB / ${state.rsrq?.toInt() ?: "-"} dB", CyberColors.Primary)
+                        KeyValueRow("Current Band / BW", "B${state.band} · ${state.bandwidth} MHz", CyberColors.Primary)
                         KeyValueRow("PCI / EARFCN", "${state.pci} / ${state.freq}")
                         KeyValueRow("eNodeB ID / Cell ID", "${state.enodebId} / ${state.cellId}")
                         KeyValueRow("TAC (4G)", state.tac)
-                        CopyableKeyValueRow("ECGI", state.ecgi, CyberColors.CyanLight)
+                        CopyableKeyValueRow("ECGI", state.ecgi, CyberColors.Primary)
                         KeyValueRow("CQI / Rank (4G)", "${state.cqi} / Rank ${state.rank4g}")
                         KeyValueRow("DL / UL MCS", "${state.dlMcs} / ${state.ulMcs}")
                         KeyValueRow("Max DL / UL QAM", "${state.maxDlQam} / ${state.maxUlQam}")
@@ -337,20 +319,20 @@ fun DeviceWanScreen(
             }
 
             item(key = "ca_status") {
-                CyberCard(borderColor = if (state.caActive) CyberColors.Purple.copy(alpha = 0.4f) else CyberColors.Border) {
+                CyberCard(borderColor = if (state.caActive) CyberColors.Secondary.copy(alpha = 0.4f) else CyberColors.Border) {
                     SectionHeader(
                         title = "CARRIER AGGREGATION (CA)",
                         icon = Icons.Rounded.Bolt,
-                        iconTint = CyberColors.PurpleLight,
+                        iconTint = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted,
                         trailing = {
-                            val c = if (state.caActive) CyberColors.GreenLight else CyberColors.TextMuted
+                            val c = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted
                             Text(if (state.caActive) "ACTIVE" else "INACTIVE", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KeyValueRow("CA Combination", state.caCombo, CyberColors.PurpleLight)
+                        KeyValueRow("CA Combination", state.caCombo, CyberColors.Secondary)
                         KeyValueRow("Sec PCI / EARFCN", "${state.secPci.ifEmpty { "-" }} / ${state.secFreq.ifEmpty { "-" }}")
                         KeyValueRow("Sec RSRP / RSSI", "${state.secRsrp.ifEmpty { "-" }} dBm / ${state.secRssi.ifEmpty { "-" }} dBm")
                         KeyValueRow("Sec SINR / RSRQ", "${state.secSinr.ifEmpty { "-" }} dB / ${state.secRsrq.ifEmpty { "-" }} dB")
@@ -360,7 +342,7 @@ fun DeviceWanScreen(
 
             item(key = "business_traffic") {
                 CyberCard {
-                    SectionHeader("BUSINESS TRAFFIC STATS", Icons.Rounded.DataUsage, CyberColors.GreenLight)
+                    SectionHeader("BUSINESS TRAFFIC STATS", Icons.Rounded.DataUsage, CyberColors.Secondary)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     val startupTotal = state.startupFlowDlMb + state.startupFlowUlMb
@@ -369,8 +351,8 @@ fun DeviceWanScreen(
                             "Startup DL / UL",
                             "${String.format(Locale.US, "%.2f", state.startupFlowDlMb)} MB / ${String.format(Locale.US, "%.2f", state.startupFlowUlMb)} MB"
                         )
-                        KeyValueRow("Total Startup Traffic", formatMbAuto(startupTotal), CyberColors.CyanLight)
-                        KeyValueRow("Total Historical Traffic", formatMbAuto(state.historicalFlowMb), CyberColors.GreenLight)
+                        KeyValueRow("Total Startup Traffic", formatMbAuto(startupTotal), CyberColors.Primary)
+                        KeyValueRow("Total Historical Traffic", formatMbAuto(state.historicalFlowMb), CyberColors.Secondary)
                         KeyValueRow("Live LTE Speed", "DL ${state.dlSpeedRaw} · UL ${state.ulSpeedRaw}")
                     }
                 }
