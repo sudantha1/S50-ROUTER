@@ -1,12 +1,15 @@
 package com.zlt.s50pro.ui.components
 
 import android.graphics.Paint
-import android.graphics.drawable.Animatable
-import android.widget.ImageView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,6 +41,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -47,6 +52,7 @@ import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -64,13 +70,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,117 +89,172 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.zlt.s50pro.R
 import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.ui.theme.CyberColors
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/* ==================== Stationary Glass Top Bar (Minimalist XML Animation) ==================== */
+/* ==================== Floating Telegram-Style 3-Dots Glass Menu ==================== */
 
 @Composable
-fun GlassTopBar(
+fun FloatingGlassMenuOverlay(
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenReboot: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        CyberColors.GlassTop.copy(alpha = 0.90f),
-                        CyberColors.GlassTop.copy(alpha = 0.78f)
-                    )
-                )
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        // Transparent scrim to dismiss menu when tapping outside
+        if (expanded) {
+            val scrimInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null
+                    ) { expanded = false }
             )
-            .statusBarsPadding()
-    ) {
-        Row(
+        }
+
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 8.dp, end = 14.dp),
+            horizontalAlignment = Alignment.End
         ) {
-            // Minimalist XML Animated Vector Emblem (replaces ZLT S50 PRO + Live pill)
+            // Stationary Frosted Glass 3-Dots Button
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                CyberColors.GlassBar.copy(alpha = 0.90f),
+                                Color(0xE210141D)
+                            )
+                        )
+                    )
                     .border(
                         width = 1.dp,
                         brush = Brush.verticalGradient(
-                            listOf(CyberColors.GlassRimTop, CyberColors.GlassRimBottom)
+                            listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
                         ),
-                        shape = RoundedCornerShape(14.dp)
-                    ),
+                        shape = CircleShape
+                    )
+                    .clickable { expanded = !expanded },
                 contentAlignment = Alignment.Center
             ) {
-                AndroidView(
-                    factory = { ctx ->
-                        ImageView(ctx).apply {
-                            setImageResource(R.drawable.avd_zlt_minimal)
-                            (drawable as? Animatable)?.start()
-                        }
-                    },
-                    update = { iv ->
-                        val anim = iv.drawable as? Animatable
-                        if (anim != null && !anim.isRunning) anim.start()
-                    },
-                    modifier = Modifier.size(30.dp)
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Menu",
+                    tint = CyberColors.TextMain,
+                    modifier = Modifier.size(23.dp)
                 )
             }
 
-            // Right Action Buttons (Larger, crisp SVG/Vector Icons)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Telegram-Style Glass Popup Card
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(tween(150)) + scaleIn(
+                    initialScale = 0.9f,
+                    transformOrigin = TransformOrigin(1f, 0f),
+                    animationSpec = tween(160)
+                ),
+                exit = fadeOut(tween(120)) + scaleOut(
+                    targetScale = 0.9f,
+                    transformOrigin = TransformOrigin(1f, 0f),
+                    animationSpec = tween(120)
+                )
             ) {
-                GlassCircleIconButton(Icons.Rounded.Refresh, "Refresh", CyberColors.TextMain, onRefresh)
-                GlassCircleIconButton(Icons.Rounded.Settings, "Settings", CyberColors.TextMain, onOpenSettings)
-                GlassCircleIconButton(Icons.Rounded.PowerSettingsNew, "Reboot", CyberColors.RedLight, onOpenReboot)
+                Column(
+                    modifier = Modifier
+                        .width(196.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    CyberColors.GlassMenu,
+                                    Color(0xF2111622)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
+                            ),
+                            shape = RoundedCornerShape(18.dp)
+                        )
+                        .padding(vertical = 6.dp)
+                ) {
+                    GlassMenuActionRow(
+                        label = "Refresh",
+                        icon = Icons.Rounded.Refresh,
+                        tint = CyberColors.TextMain
+                    ) {
+                        expanded = false
+                        onRefresh()
+                    }
+
+                    GlassMenuActionRow(
+                        label = "Settings",
+                        icon = Icons.Rounded.Settings,
+                        tint = CyberColors.TextMain
+                    ) {
+                        expanded = false
+                        onOpenSettings()
+                    }
+
+                    HorizontalDivider(
+                        color = Color.White.copy(alpha = 0.08f),
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+
+                    GlassMenuActionRow(
+                        label = "Reboot Router",
+                        icon = Icons.Rounded.PowerSettingsNew,
+                        tint = CyberColors.Danger
+                    ) {
+                        expanded = false
+                        onOpenReboot()
+                    }
+                }
             }
         }
-
-        // Subtle glass bottom rim
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.08f))
-        )
     }
 }
 
 @Composable
-private fun GlassCircleIconButton(
+private fun GlassMenuActionRow(
+    label: String,
     icon: ImageVector,
-    desc: String,
     tint: Color,
     onClick: () -> Unit
 ) {
-    Box(
+    Row(
         modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(CyberColors.GlassRimTop, CyberColors.GlassRimBottom)
-                ),
-                shape = CircleShape
-            )
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -216,18 +277,12 @@ fun TelegramFloatingBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 18.dp,
-                    shape = RoundedCornerShape(34.dp),
-                    ambientColor = Color.Black.copy(alpha = 0.65f),
-                    spotColor = Color.Black.copy(alpha = 0.65f)
-                )
                 .clip(RoundedCornerShape(34.dp))
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            CyberColors.GlassBar.copy(alpha = 0.88f),
-                            Color(0xE010141E)
+                            CyberColors.GlassBar.copy(alpha = 0.90f),
+                            Color(0xE610141E)
                         )
                     )
                 )
@@ -247,7 +302,7 @@ fun TelegramFloatingBottomBar(
         ) {
             AppTab.entries.forEach { tab ->
                 val selected = selectedTab == tab
-                val accent = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.CyanLight
+                val accent = CyberColors.Primary
                 val icon = when (tab) {
                     AppTab.HOME -> Icons.Rounded.Dashboard
                     AppTab.NETWORK -> Icons.Rounded.Hub
@@ -257,18 +312,18 @@ fun TelegramFloatingBottomBar(
                 }
 
                 val pillBg by animateColorAsState(
-                    targetValue = if (selected) accent.copy(alpha = 0.19f) else Color.Transparent,
-                    animationSpec = tween(200),
+                    targetValue = if (selected) accent.copy(alpha = 0.18f) else Color.Transparent,
+                    animationSpec = tween(160),
                     label = "pillBg"
                 )
                 val pillBorder by animateColorAsState(
                     targetValue = if (selected) accent.copy(alpha = 0.34f) else Color.Transparent,
-                    animationSpec = tween(200),
+                    animationSpec = tween(160),
                     label = "pillBorder"
                 )
                 val fgColor by animateColorAsState(
                     targetValue = if (selected) accent else CyberColors.TextSecondary,
-                    animationSpec = tween(200),
+                    animationSpec = tween(160),
                     label = "fgColor"
                 )
 
@@ -291,7 +346,7 @@ fun TelegramFloatingBottomBar(
                         BadgedBox(
                             badge = {
                                 Badge(
-                                    containerColor = CyberColors.CyanLight,
+                                    containerColor = CyberColors.Primary,
                                     contentColor = Color(0xFF05131A)
                                 ) {
                                     Text(
@@ -322,7 +377,7 @@ fun TelegramFloatingBottomBar(
     }
 }
 
-/* ==================== Matte Charcoal Containers & Larger Controls ==================== */
+/* ==================== Matte Charcoal Containers & Clean 3-Color Controls ==================== */
 
 @Composable
 fun CyberCard(
@@ -347,7 +402,7 @@ fun CyberCard(
 fun SectionHeader(
     title: String,
     icon: ImageVector,
-    iconTint: Color = CyberColors.CyanLight,
+    iconTint: Color = CyberColors.Primary,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
@@ -364,8 +419,8 @@ fun SectionHeader(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(iconTint.copy(alpha = 0.14f))
-                    .border(1.dp, iconTint.copy(alpha = 0.28f), RoundedCornerShape(10.dp)),
+                    .background(iconTint.copy(alpha = 0.13f))
+                    .border(1.dp, iconTint.copy(alpha = 0.26f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -396,7 +451,7 @@ fun SectionHeader(
 fun GradientActionButton(
     text: String,
     icon: ImageVector? = null,
-    colors: List<Color> = listOf(CyberColors.Cyan, CyberColors.Green),
+    colors: List<Color> = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -464,7 +519,7 @@ fun StatusPill(
     }
 }
 
-/* ==================== Larger Animated Circular Ring Gauge ==================== */
+/* ==================== Animated Circular Ring Gauge ==================== */
 
 @Composable
 fun CircularRingGauge(
@@ -475,14 +530,14 @@ fun CircularRingGauge(
     ringColor: Color,
     modifier: Modifier = Modifier,
     topTitle: String? = null,
-    topTitleColor: Color = CyberColors.TextMuted,
+    topTitleColor: Color = CyberColors.TextSecondary,
     subText: String? = null,
     ringSize: Dp = 114.dp,
     strokeWidth: Dp = 8.dp
 ) {
     val animProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
         label = "ringGaugeProgress"
     )
 
@@ -530,13 +585,13 @@ fun CircularRingGauge(
                 val sweep = (animProgress * 360f).coerceAtLeast(if (animProgress > 0f) 4f else 0f)
                 if (sweep > 0f) {
                     drawArc(
-                        color = ringColor.copy(alpha = 0.2f),
+                        color = ringColor.copy(alpha = 0.18f),
                         startAngle = -90f,
                         sweepAngle = sweep,
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
-                        style = Stroke(width = strokePx + 4.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = strokePx + 3.5.dp.toPx(), cap = StrokeCap.Round)
                     )
                     drawArc(
                         color = ringColor,
@@ -600,7 +655,7 @@ fun CircularRingGauge(
 fun FilterChipPill(
     label: String,
     selected: Boolean,
-    accent: Color = CyberColors.CyanLight,
+    accent: Color = CyberColors.Primary,
     onClick: () -> Unit
 ) {
     val border = if (selected) accent.copy(alpha = 0.55f) else CyberColors.Border
@@ -631,7 +686,7 @@ fun FilterChipPill(
 fun SegmentedTabRow(
     items: List<Pair<String, ImageVector?>>,
     selectedIndex: Int,
-    accent: Color = CyberColors.CyanLight,
+    accent: Color = CyberColors.Primary,
     scrollable: Boolean = false,
     onSelect: (Int) -> Unit
 ) {
@@ -711,7 +766,7 @@ fun AnimatedMetricBar(
 ) {
     val animFrac by animateFloatAsState(
         targetValue = (percent.coerceIn(0, 100) / 100f),
-        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
         label = "metricBar"
     )
     Box(
@@ -816,10 +871,10 @@ fun CopyableKeyValueRow(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (copied) CyberColors.Green.copy(alpha = 0.16f) else CyberColors.BgCardElevated)
+                        .background(if (copied) CyberColors.Secondary.copy(alpha = 0.16f) else CyberColors.BgCardElevated)
                         .border(
                             1.dp,
-                            if (copied) CyberColors.Green.copy(alpha = 0.45f) else CyberColors.Border,
+                            if (copied) CyberColors.Secondary.copy(alpha = 0.45f) else CyberColors.Border,
                             RoundedCornerShape(8.dp)
                         )
                         .clickable {
@@ -831,7 +886,7 @@ fun CopyableKeyValueRow(
                     Icon(
                         imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = "Copy",
-                        tint = if (copied) CyberColors.GreenLight else CyberColors.TextSecondary,
+                        tint = if (copied) CyberColors.Secondary else CyberColors.TextSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -847,7 +902,7 @@ fun SettingSwitchRow(
     subtitleColor: Color = CyberColors.TextMuted,
     checked: Boolean,
     enabled: Boolean = true,
-    accent: Color = CyberColors.Green,
+    accent: Color = CyberColors.Primary,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -887,7 +942,7 @@ fun SelectorDropdownRow(
     label: String,
     selectedValue: String,
     options: List<Pair<String, String>>,
-    accent: Color = CyberColors.CyanLight,
+    accent: Color = CyberColors.Primary,
     onSelected: (String) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
@@ -976,17 +1031,17 @@ fun SelectorDropdownRow(
 
 @Composable
 fun cyberInputColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = CyberColors.CyanLight,
+    focusedBorderColor = CyberColors.Primary,
     unfocusedBorderColor = CyberColors.Border,
     focusedTextColor = CyberColors.TextMain,
     unfocusedTextColor = CyberColors.TextMain,
     focusedPlaceholderColor = CyberColors.TextMuted,
     unfocusedPlaceholderColor = CyberColors.TextMuted,
-    focusedLabelColor = CyberColors.CyanLight,
+    focusedLabelColor = CyberColors.Primary,
     unfocusedLabelColor = CyberColors.TextMuted,
     focusedContainerColor = CyberColors.BgMain,
     unfocusedContainerColor = CyberColors.BgMain,
-    cursorColor = CyberColors.CyanLight
+    cursorColor = CyberColors.Primary
 )
 
 @Composable
@@ -998,9 +1053,9 @@ fun SignalBarsIndicator(
 ) {
     val clamped = level.coerceIn(0, 5)
     val activeColor = when {
-        clamped >= 3 -> CyberColors.CyanLight
-        clamped == 2 -> CyberColors.Amber
-        clamped == 1 -> CyberColors.Red
+        clamped >= 3 -> CyberColors.Primary
+        clamped == 2 -> CyberColors.Secondary
+        clamped == 1 -> CyberColors.Danger
         else -> CyberColors.BorderHover
     }
     val heights = listOf(0.28f, 0.46f, 0.64f, 0.82f, 1f)
@@ -1118,14 +1173,14 @@ fun MultiAreaChart(
     val axisPaint = remember {
         Paint().apply {
             isAntiAlias = true
-            color = android.graphics.Color.parseColor("#8F9BB3")
+            color = android.graphics.Color.parseColor("#8896AB")
             textAlign = Paint.Align.RIGHT
         }
     }
     val timePaint = remember {
         Paint().apply {
             isAntiAlias = true
-            color = android.graphics.Color.parseColor("#8F9BB3")
+            color = android.graphics.Color.parseColor("#8896AB")
             textAlign = Paint.Align.CENTER
         }
     }
