@@ -79,7 +79,7 @@ fun DashboardScreen(
     onOpenSms: () -> Unit,
     onOpenDeviceSpecs: () -> Unit
 ) {
-    var chartTab by remember { mutableIntStateOf(0) } // 0 = Speed, 1 = Signal
+    var chartTab by remember { mutableIntStateOf(0) }
 
     val rssiFloat = state.rssi.toFloatOrNull()
     val rssiProg = rssiFloat?.let { ((it + 110f) / 60f).coerceIn(0.06f, 1f) } ?: 0f
@@ -107,67 +107,81 @@ fun DashboardScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Model & Firmware Header Strip
+        // 1. Clean Non-Truncated Router Header (Aligned cleanly beside floating 3-dots button)
         item(key = "header_strip") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 54.dp), // Keeps clear of the top-right 3-dots glass button
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = state.boardModel.uppercase(Locale.US),
-                            color = CyberColors.TextMain,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.5.sp
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = state.boardModel.uppercase(Locale.US),
+                        color = CyberColors.TextMain,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CyberColors.Primary.copy(alpha = 0.14f))
+                            .border(1.dp, CyberColors.Primary.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
                         Text(
                             text = "PRO",
-                            color = CyberColors.CyanLight,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            color = CyberColors.Primary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            softWrap = false
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "FW: ${state.fwVersion} · HW: ${state.hwVersion}",
-                        color = CyberColors.TextMuted,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (state.caActive) CyberColors.Green.copy(alpha = 0.16f) else CyberColors.BgCardElevated)
+                            .background(if (state.caActive) CyberColors.Secondary.copy(alpha = 0.14f) else CyberColors.BgCardElevated)
                             .border(
                                 1.dp,
-                                if (state.caActive) CyberColors.Green.copy(alpha = 0.45f) else CyberColors.Border,
+                                if (state.caActive) CyberColors.Secondary.copy(alpha = 0.4f) else CyberColors.Border,
                                 RoundedCornerShape(999.dp)
                             )
-                            .padding(horizontal = 11.dp, vertical = 4.dp)
+                            .padding(horizontal = 9.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (state.caActive) "LTE+ · CA Active" else "${state.networkMode} · Single",
-                            color = if (state.caActive) CyberColors.GreenLight else CyberColors.TextSecondary,
-                            fontSize = 12.sp,
+                            text = if (state.caActive) "LTE+ CA" else state.networkMode,
+                            color = if (state.caActive) CyberColors.Secondary else CyberColors.TextSecondary,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             softWrap = false
                         )
                     }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = "PCI: ${state.pci} · EARFCN: ${state.freq}",
-                        color = CyberColors.TextMuted,
-                        fontSize = 11.5.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
                 }
+
+                // Full Firmware & Hardware version with zero truncation
+                Text(
+                    text = "FW ${state.fwVersion}  ·  HW ${state.hwVersion}",
+                    color = CyberColors.TextSecondary,
+                    fontSize = 12.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false
+                )
+
+                Text(
+                    text = "PCI ${state.pci}  ·  EARFCN ${state.freq}",
+                    color = CyberColors.TextMuted,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
@@ -182,19 +196,20 @@ fun DashboardScreen(
                     // Left Node: Operator & Signal Bars
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.05f)
                     ) {
                         Text(
                             text = state.networkMode,
-                            color = CyberColors.CyanLight,
+                            color = CyberColors.Primary,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.ExtraBold,
+                            softWrap = false
                         )
                         Spacer(modifier = Modifier.height(5.dp))
                         SignalBarsIndicator(level = state.signalLevel, barWidth = 5.dp, maxHeight = 24.dp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = state.operatorName,
+                            text = state.operatorName.removeSuffix(" Internet"),
                             color = CyberColors.TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -208,31 +223,31 @@ fun DashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(1.15f)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(14.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(14.dp))
                             Text(
                                 text = state.ulSpeedRaw,
-                                color = CyberColors.CyanLight,
+                                color = CyberColors.Primary,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(5.dp))
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.85f)
+                                .fillMaxWidth(0.84f)
                                 .height(2.5.dp)
                                 .clip(RoundedCornerShape(99.dp))
-                                .background(CyberColors.Green.copy(alpha = 0.6f))
+                                .background(CyberColors.Secondary.copy(alpha = 0.65f))
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(14.dp))
                             Text(
                                 text = state.dlSpeedRaw,
-                                color = CyberColors.GreenLight,
+                                color = CyberColors.Secondary,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -248,16 +263,16 @@ fun DashboardScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(50.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(CyberColors.BgInner)
-                                .border(1.5.dp, CyberColors.CyanLight.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                                .border(1.5.dp, CyberColors.Primary.copy(alpha = 0.4f), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Router, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Rounded.Router, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(27.dp))
                         }
                         Spacer(modifier = Modifier.height(5.dp))
-                        Text("My Router", color = CyberColors.TextMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("Router", color = CyberColors.TextMain, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
 
                     // Right Node: Connected Devices Box
@@ -269,7 +284,7 @@ fun DashboardScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(50.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(CyberColors.BgInner)
                                 .border(1.5.dp, CyberColors.Border, RoundedCornerShape(14.dp)),
@@ -277,8 +292,8 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = "${state.clients.size}",
-                                color = CyberColors.CyanLight,
-                                fontSize = 21.sp,
+                                color = CyberColors.Primary,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
@@ -291,23 +306,14 @@ fun DashboardScreen(
                 HorizontalDivider(color = CyberColors.BorderSubtle)
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Bottom Topology Strip: Wi-Fi Bands, WAN IP, SMS Badge
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        MiniRadioBadge(
-                            text = "2.4G",
-                            active = configState.wifi24Basic.wifiOpen,
-                            color = CyberColors.GreenLight
-                        )
-                        MiniRadioBadge(
-                            text = "5G",
-                            active = configState.wifi5Basic.wifiOpen,
-                            color = CyberColors.CyanLight
-                        )
+                        MiniRadioBadge("2.4G", configState.wifi24Basic.wifiOpen, CyberColors.Secondary)
+                        MiniRadioBadge("5G", configState.wifi5Basic.wifiOpen, CyberColors.Primary)
                         Text(
                             text = "WAN ${state.wanIp}",
                             color = CyberColors.TextMuted,
@@ -321,17 +327,17 @@ fun DashboardScreen(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(CyberColors.Cyan.copy(alpha = 0.14f))
-                            .border(1.dp, CyberColors.Cyan.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                            .background(CyberColors.Primary.copy(alpha = 0.14f))
+                            .border(1.dp, CyberColors.Primary.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
                             .clickable { onOpenSms() }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(Icons.Rounded.Sms, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Sms, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(16.dp))
                         Text(
                             text = "${state.smsUnread}",
-                            color = CyberColors.CyanLight,
+                            color = CyberColors.Primary,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             softWrap = false
@@ -364,8 +370,8 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("Full Specs", color = CyberColors.CyanLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(16.dp))
+                        Text("Full Specs", color = CyberColors.Primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -377,35 +383,35 @@ fun DashboardScreen(
                         CompactSpecItem("eNB ID", state.enodebId, Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CompactSpecItem("PLMN", "${state.plmn} ·${state.operatorName}", Modifier.weight(1f))
+                        CompactSpecItem("PLMN", state.plmn, Modifier.weight(1f))
                         CompactSpecItem("WIDTH", "${state.bandwidth} MHz", Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CompactSpecItem("BAND", "B${state.band} (${state.freq})", Modifier.weight(1f), CyberColors.CyanLight)
+                        CompactSpecItem("BAND", "B${state.band} (${state.freq})", Modifier.weight(1f), CyberColors.Primary)
                         CompactSpecItem("CQI / MCS", "${state.cqi} / ${state.dlMcs}·${state.ulMcs}", Modifier.weight(1f))
                     }
                 }
             }
         }
 
-        // 4. 4G LTE SIGNAL — 2x2 Larger Circular Ring Gauges
+        // 4. 4G LTE SIGNAL — 2x2 Circular Ring Gauges (Harmonious 3-color system)
         item(key = "lte_signal_rings") {
             CyberCard {
                 SectionHeader(
                     title = "4G LTE SIGNAL",
                     icon = Icons.Rounded.SignalCellularAlt,
-                    iconTint = CyberColors.GreenLight,
+                    iconTint = CyberColors.Secondary,
                     trailing = {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(CyberColors.Blue.copy(alpha = 0.18f))
-                                .border(1.dp, CyberColors.Blue.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                .background(CyberColors.Primary.copy(alpha = 0.14f))
+                                .border(1.dp, CyberColors.Primary.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = if (state.caActive) "CA (B${state.band})" else "Band B${state.band}",
-                                color = CyberColors.BlueLight,
+                                color = CyberColors.Primary,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 softWrap = false
@@ -461,31 +467,31 @@ fun DashboardScreen(
         item(key = "ca_secondary") {
             CyberCard(
                 modifier = Modifier.alpha(if (state.caActive) 1f else 0.65f),
-                borderColor = if (state.caActive) CyberColors.Purple.copy(alpha = 0.35f) else CyberColors.Border
+                borderColor = if (state.caActive) CyberColors.Secondary.copy(alpha = 0.35f) else CyberColors.Border
             ) {
                 SectionHeader(
                     title = "CA SECONDARY CARRIER",
                     icon = Icons.Rounded.Bolt,
-                    iconTint = if (state.caActive) CyberColors.PurpleLight else CyberColors.TextMuted,
+                    iconTint = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted,
                     trailing = {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (state.caActive) CyberColors.Purple.copy(alpha = 0.16f)
-                                    else CyberColors.Amber.copy(alpha = 0.14f)
+                                    if (state.caActive) CyberColors.Secondary.copy(alpha = 0.14f)
+                                    else CyberColors.BgCardElevated
                                 )
                                 .border(
                                     1.dp,
-                                    if (state.caActive) CyberColors.Purple.copy(alpha = 0.45f)
-                                    else CyberColors.Amber.copy(alpha = 0.4f),
+                                    if (state.caActive) CyberColors.Secondary.copy(alpha = 0.4f)
+                                    else CyberColors.Border,
                                     RoundedCornerShape(999.dp)
                                 )
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = if (state.caActive) state.caCombo else "Standby",
-                                color = if (state.caActive) CyberColors.PurpleLight else CyberColors.AmberLight,
+                                color = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -498,25 +504,25 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniCaPill("RSRP", if (state.secRsrp.isNotEmpty()) "${state.secRsrp} dBm" else "-", CyberColors.GreenLight, Modifier.weight(1f))
-                    MiniCaPill("SINR", if (state.secSinr.isNotEmpty()) "${state.secSinr} dB" else "-", CyberColors.CyanLight, Modifier.weight(1f))
-                    MiniCaPill("RSRQ", if (state.secRsrq.isNotEmpty()) "${state.secRsrq} dB" else "-", CyberColors.AmberLight, Modifier.weight(1f))
-                    MiniCaPill("EARFCN", state.secFreq.ifEmpty { "-" }, CyberColors.PurpleLight, Modifier.weight(1f))
+                    MiniCaPill("RSRP", if (state.secRsrp.isNotEmpty()) "${state.secRsrp} dBm" else "-", CyberColors.Secondary, Modifier.weight(1f))
+                    MiniCaPill("SINR", if (state.secSinr.isNotEmpty()) "${state.secSinr} dB" else "-", CyberColors.Primary, Modifier.weight(1f))
+                    MiniCaPill("RSRQ", if (state.secRsrq.isNotEmpty()) "${state.secRsrq} dB" else "-", CyberColors.TextMain, Modifier.weight(1f))
+                    MiniCaPill("EARFCN", state.secFreq.ifEmpty { "-" }, CyberColors.Primary, Modifier.weight(1f))
                 }
             }
         }
 
-        // 6. DATA LIVE SPEED & USAGE — 2x2 Larger Circular Ring Gauges
+        // 6. DATA LIVE SPEED & USAGE — 2x2 Circular Ring Gauges
         item(key = "speed_traffic_rings") {
             CyberCard {
                 SectionHeader(
                     title = "DATA LIVE SPEED & USAGE",
                     icon = Icons.Rounded.Speed,
-                    iconTint = CyberColors.CyanLight,
+                    iconTint = CyberColors.Primary,
                     trailing = {
                         Text(
                             text = "Up: ${state.runningTimeClock}",
-                            color = CyberColors.CyanLight,
+                            color = CyberColors.Primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -531,24 +537,24 @@ fun DashboardScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularRingGauge(
                             topTitle = "Downloading Speed",
-                            topTitleColor = CyberColors.GreenLight,
+                            topTitleColor = CyberColors.Primary,
                             label = "",
                             valueText = dlVal,
                             unitText = dlUnit,
                             subText = formatByteRate(state.dlMbps),
                             progress = dlRingProg,
-                            ringColor = CyberColors.CyanLight,
+                            ringColor = CyberColors.Primary,
                             modifier = Modifier.weight(1f)
                         )
                         CircularRingGauge(
                             topTitle = "Uploading Speed",
-                            topTitleColor = CyberColors.RedLight,
+                            topTitleColor = CyberColors.Secondary,
                             label = "",
                             valueText = ulVal,
                             unitText = ulUnit,
                             subText = formatByteRate(state.ulMbps),
                             progress = ulRingProg,
-                            ringColor = CyberColors.RedLight,
+                            ringColor = CyberColors.Secondary,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -561,7 +567,7 @@ fun DashboardScreen(
                             valueText = sessDlVal,
                             unitText = sessDlUnit,
                             progress = 0.72f,
-                            ringColor = CyberColors.Cyan,
+                            ringColor = CyberColors.Primary,
                             modifier = Modifier.weight(1f)
                         )
                         CircularRingGauge(
@@ -571,7 +577,7 @@ fun DashboardScreen(
                             valueText = sessUlVal,
                             unitText = sessUlUnit,
                             progress = 0.45f,
-                            ringColor = CyberColors.Amber,
+                            ringColor = CyberColors.Secondary,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -590,9 +596,9 @@ fun DashboardScreen(
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CompactStatCol("PEAK DL", "$pDlV$pDlU", CyberColors.CyanLight, Modifier.weight(1f))
-                    CompactStatCol("PEAK UL", "$pUlV$pUlU", CyberColors.AmberLight, Modifier.weight(1f))
-                    CompactStatCol("HISTORICAL", histStr, CyberColors.GreenLight, Modifier.weight(1f))
+                    CompactStatCol("PEAK DL", "$pDlV $pDlU", CyberColors.Primary, Modifier.weight(1f))
+                    CompactStatCol("PEAK UL", "$pUlV $pUlU", CyberColors.Secondary, Modifier.weight(1f))
+                    CompactStatCol("HISTORICAL", histStr, CyberColors.TextMain, Modifier.weight(1f))
                 }
             }
         }
@@ -603,7 +609,7 @@ fun DashboardScreen(
                 SectionHeader(
                     title = "LIVE TELEMETRY",
                     icon = Icons.Rounded.NetworkCheck,
-                    iconTint = CyberColors.BlueLight
+                    iconTint = CyberColors.Primary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -613,7 +619,7 @@ fun DashboardScreen(
                         "Signal History" to Icons.Rounded.SignalCellularAlt
                     ),
                     selectedIndex = chartTab,
-                    accent = CyberColors.CyanLight,
+                    accent = CyberColors.Primary,
                     onSelect = { chartTab = it }
                 )
 
@@ -627,8 +633,8 @@ fun DashboardScreen(
                     ) * 1.15f
                     MultiAreaChart(
                         series = listOf(
-                            ChartSeries(state.dlHistory, CyberColors.CyanLight, 0f, maxSpd),
-                            ChartSeries(state.ulHistory, CyberColors.Amber, 0f, maxSpd)
+                            ChartSeries(state.dlHistory, CyberColors.Primary, 0f, maxSpd),
+                            ChartSeries(state.ulHistory, CyberColors.Secondary, 0f, maxSpd)
                         ),
                         yAxisMin = 0f,
                         yAxisMax = maxSpd,
@@ -644,9 +650,9 @@ fun DashboardScreen(
                 } else {
                     MultiAreaChart(
                         series = listOf(
-                            ChartSeries(state.sinrHistory, CyberColors.CyanLight, -5f, 30f),
-                            ChartSeries(state.rsrpHistory, CyberColors.Green, -120f, -60f),
-                            ChartSeries(state.rsrqHistory, CyberColors.Amber, -20f, -3f)
+                            ChartSeries(state.sinrHistory, CyberColors.Primary, -5f, 30f),
+                            ChartSeries(state.rsrpHistory, CyberColors.Secondary, -120f, -60f),
+                            ChartSeries(state.rsrqHistory, CyberColors.TextSecondary, -20f, -3f)
                         ),
                         yAxisMin = -5f,
                         yAxisMax = 30f,
@@ -666,7 +672,7 @@ fun DashboardScreen(
                 SectionHeader(
                     title = "4G NETWORK BAND LOCK",
                     icon = Icons.Rounded.Tune,
-                    iconTint = CyberColors.BlueLight,
+                    iconTint = CyberColors.Primary,
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(
@@ -676,14 +682,14 @@ fun DashboardScreen(
                                     .border(1.dp, CyberColors.Border, RoundedCornerShape(8.dp))
                                     .padding(horizontal = 9.dp, vertical = 4.dp)
                             ) {
-                                Text("Mask: $bandHexMask", color = CyberColors.CyanLight, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Mask: $bandHexMask", color = CyberColors.Primary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Switch(
                                 checked = state.band4gEnabled,
                                 onCheckedChange = onToggleBand4g,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = CyberColors.Blue,
+                                    checkedTrackColor = CyberColors.PrimaryDark,
                                     uncheckedThumbColor = Color.White,
                                     uncheckedTrackColor = CyberColors.RingTrack
                                 )
@@ -727,7 +733,7 @@ fun DashboardScreen(
                 GradientActionButton(
                     text = "Apply Band Lock",
                     icon = Icons.Rounded.Check,
-                    colors = listOf(CyberColors.Blue, CyberColors.Cyan),
+                    colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                     onClick = onSaveBandLock
                 )
             }
@@ -814,8 +820,8 @@ private fun BandLockChip(
     onToggle: () -> Unit,
     modifier: Modifier
 ) {
-    val bg = if (selected) CyberColors.Blue.copy(alpha = 0.22f) else CyberColors.BgInner
-    val border = if (selected) CyberColors.Blue else CyberColors.Border
+    val bg = if (selected) CyberColors.Primary.copy(alpha = 0.2f) else CyberColors.BgInner
+    val border = if (selected) CyberColors.Primary else CyberColors.Border
     val fg = if (selected) Color.White else CyberColors.TextSecondary
 
     Row(
@@ -830,7 +836,7 @@ private fun BandLockChip(
         horizontalArrangement = Arrangement.Center
     ) {
         if (selected) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
         }
         Text("B$band", color = fg, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
@@ -846,25 +852,25 @@ private fun metricColor(type: String, v: Float?): Color {
     if (v == null) return CyberColors.TextMuted
     return when (type) {
         "rssi" -> when {
-            v >= -75f -> CyberColors.Green
-            v >= -90f -> CyberColors.Amber
-            else -> CyberColors.Red
+            v >= -75f -> CyberColors.Secondary
+            v >= -90f -> CyberColors.Primary
+            else -> CyberColors.Danger
         }
         "rsrq" -> when {
-            v >= -10f -> CyberColors.Green
-            v >= -15f -> CyberColors.Amber
-            else -> CyberColors.Red
+            v >= -10f -> CyberColors.Secondary
+            v >= -15f -> CyberColors.Primary
+            else -> CyberColors.Danger
         }
         "rsrp" -> when {
-            v >= -90f -> CyberColors.Green
-            v >= -105f -> CyberColors.Amber
-            else -> CyberColors.Red
+            v >= -90f -> CyberColors.Secondary
+            v >= -105f -> CyberColors.Primary
+            else -> CyberColors.Danger
         }
         "sinr" -> when {
-            v >= 13f -> CyberColors.Green
-            v >= 5f -> CyberColors.Amber
-            else -> CyberColors.Red
+            v >= 13f -> CyberColors.Secondary
+            v >= 5f -> CyberColors.Primary
+            else -> CyberColors.Danger
         }
-        else -> CyberColors.CyanLight
+        else -> CyberColors.Primary
     }
 }
