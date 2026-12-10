@@ -97,7 +97,7 @@ fun SmsScreen(
                     "Compose" to Icons.Rounded.Edit
                 ),
                 selectedIndex = tabIdx,
-                accent = CyberColors.CyanLight,
+                accent = CyberColors.Primary,
                 onSelect = { idx ->
                     tabIdx = idx
                     if (idx == 0) onFetchBox(false, null)
@@ -107,11 +107,11 @@ fun SmsScreen(
         }
 
         item(key = "sms_main") {
-            CyberCard(borderColor = CyberColors.Cyan.copy(alpha = 0.25f)) {
+            CyberCard {
                 SectionHeader(
                     title = "SMS CENTER",
                     icon = Icons.Rounded.Sms,
-                    iconTint = CyberColors.CyanLight,
+                    iconTint = CyberColors.Primary,
                     trailing = {
                         Button(
                             onClick = {
@@ -139,7 +139,7 @@ fun SmsScreen(
 
                 if (state.smsActionMsg.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(state.smsActionMsg, color = CyberColors.CyanLight, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(state.smsActionMsg, color = CyberColors.Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -179,7 +179,7 @@ fun SmsScreen(
                         GradientActionButton(
                             text = if (state.isSendingSms) "Sending SMS..." else "Send SMS",
                             icon = Icons.Rounded.Send,
-                            colors = listOf(CyberColors.Cyan, CyberColors.Blue),
+                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                             enabled = !state.isSendingSms,
                             onClick = {
                                 onSendSms(phoneInput, contentInput) {
@@ -205,22 +205,22 @@ fun SmsScreen(
                                 onClick = { onMarkRead("READ ALL") },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 shape = RoundedCornerShape(9.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Green.copy(alpha = 0.18f))
+                                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Secondary.copy(alpha = 0.16f))
                             ) {
-                                Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(17.dp))
+                                Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text("Read All", color = CyberColors.GreenLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Read All", color = CyberColors.Secondary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Button(
                             onClick = { confirmClearBox = isOutbox },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             shape = RoundedCornerShape(9.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.18f))
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                         ) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(5.dp))
-                            Text("Clear ${if (isOutbox) "Outbox" else "Inbox"}", color = CyberColors.RedLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Clear ${if (isOutbox) "Outbox" else "Inbox"}", color = CyberColors.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -241,10 +241,10 @@ fun SmsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (unread) CyberColors.Cyan.copy(alpha = 0.06f) else CyberColors.BgInner)
+                                        .background(if (unread) CyberColors.Primary.copy(alpha = 0.06f) else CyberColors.BgInner)
                                         .border(
                                             1.dp,
-                                            if (unread) CyberColors.Cyan.copy(alpha = 0.35f) else CyberColors.BorderSubtle,
+                                            if (unread) CyberColors.Primary.copy(alpha = 0.35f) else CyberColors.BorderSubtle,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable {
@@ -267,10 +267,10 @@ fun SmsScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(6.dp))
-                                                        .background(CyberColors.Cyan.copy(alpha = 0.18f))
+                                                        .background(CyberColors.Primary.copy(alpha = 0.18f))
                                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                                 ) {
-                                                    Text("NEW", color = CyberColors.CyanLight, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                                    Text("NEW", color = CyberColors.Primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                                                 }
                                             }
                                             Text(
@@ -336,7 +336,6 @@ fun SmsScreen(
         }
     }
 
-    // Read Full SMS Dialog
     readingMsg?.let { (msg, isOutbox) ->
         AlertDialog(
             onDismissRequest = { readingMsg = null },
@@ -345,7 +344,7 @@ fun SmsScreen(
                 Column {
                     Text(
                         text = if (isOutbox) "To: ${msg.number}" else "From: ${msg.number}",
-                        color = CyberColors.CyanLight,
+                        color = CyberColors.Primary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -371,9 +370,9 @@ fun SmsScreen(
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { clipboard.setText(AnnotatedString(msg.content)) }) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(17.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Copy", color = CyberColors.CyanLight, fontSize = 13.5.sp)
+                        Text("Copy", color = CyberColors.Primary, fontSize = 13.5.sp)
                     }
                     if (!isOutbox) {
                         TextButton(onClick = {
@@ -381,18 +380,18 @@ fun SmsScreen(
                             tabIdx = 2
                             readingMsg = null
                         }) {
-                            Icon(Icons.Rounded.Reply, contentDescription = null, tint = CyberColors.PurpleLight, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Rounded.Reply, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reply", color = CyberColors.PurpleLight, fontSize = 13.5.sp)
+                            Text("Reply", color = CyberColors.Secondary, fontSize = 13.5.sp)
                         }
                     }
                     TextButton(onClick = {
                         onDeleteSms(msg.index, isOutbox)
                         readingMsg = null
                     }) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Delete", color = CyberColors.RedLight, fontSize = 13.5.sp)
+                        Text("Delete", color = CyberColors.Danger, fontSize = 13.5.sp)
                     }
                 }
             },
@@ -404,12 +403,11 @@ fun SmsScreen(
         )
     }
 
-    // Confirm Clear All Dialog
     confirmClearBox?.let { isOutbox ->
         AlertDialog(
             onDismissRequest = { confirmClearBox = null },
             containerColor = CyberColors.BgCard,
-            title = { Text("Clear ${if (isOutbox) "Outbox" else "Inbox"}?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            title = { Text("Clear ${if (isOutbox) "Outbox" else "Inbox"}?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Delete ALL messages in ${if (isOutbox) "Outbox" else "Inbox"}?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
                 Button(
@@ -417,7 +415,7 @@ fun SmsScreen(
                         onDeleteSms("DELETE ALL", isOutbox)
                         confirmClearBox = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
                 ) { Text("Delete All", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
