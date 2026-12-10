@@ -1,22 +1,26 @@
 package com.zlt.s50pro.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 object CyberColors {
-    val BgMain = Color(0xFF090D16)
-    val BgCard = Color(0xFF111827)
-    val BgCardElevated = Color(0xFF161F30)
-    val BgInner = Color(0xFF0C1220)
-    val Border = Color(0xFF1E293B)
-    val BorderSubtle = Color(0xFF172033)
+    val BgMain = Color(0xFF0A0E17)
+    val BgCard = Color(0xFF121927)
+    val BgCardElevated = Color(0xFF192235)
+    val BgInner = Color(0xFF0D1320)
+    val Border = Color(0xFF222E44)
+    val BorderSubtle = Color(0xFF182235)
     val BorderHover = Color(0xFF334155)
 
-    val TextMain = Color(0xFFF1F5F9)
+    val TextMain = Color(0xFFF3F6FC)
     val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF8B9AB0)
+    val TextMuted = Color(0xFF8A99B2)
 
     val Cyan = Color(0xFF22D3EE)
     val CyanDark = Color(0xFF0284C7)
@@ -35,10 +39,15 @@ object CyberColors {
 
 private val DarkCyberScheme = darkColorScheme(
     primary = CyberColors.Cyan,
-    onPrimary = Color(0xFF06131A),
+    onPrimary = Color(0xFF05131A),
+    primaryContainer = Color(0xFF0E293B),
+    onPrimaryContainer = CyberColors.Cyan,
     secondary = CyberColors.Purple,
     onSecondary = Color.White,
+    secondaryContainer = Color(0xFF261742),
+    onSecondaryContainer = CyberColors.PurpleLight,
     tertiary = CyberColors.Green,
+    onTertiary = Color(0xFF051A13),
     background = CyberColors.BgMain,
     onBackground = CyberColors.TextMain,
     surface = CyberColors.BgCard,
@@ -46,13 +55,36 @@ private val DarkCyberScheme = darkColorScheme(
     surfaceVariant = CyberColors.BgInner,
     onSurfaceVariant = CyberColors.TextMuted,
     outline = CyberColors.Border,
-    error = CyberColors.Red
+    outlineVariant = CyberColors.BorderSubtle,
+    error = CyberColors.Red,
+    onError = Color.White
+)
+
+private val ProTypography = Typography(
+    titleMedium = TextStyle(
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.2.sp,
+        color = CyberColors.TextMain
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Normal,
+        color = CyberColors.TextSecondary
+    ),
+    labelMedium = TextStyle(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.4.sp,
+        color = CyberColors.TextMuted
+    )
 )
 
 @Composable
 fun ZltS50ProTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DarkCyberScheme,
+        typography = ProTypography,
         content = content
     )
 }
