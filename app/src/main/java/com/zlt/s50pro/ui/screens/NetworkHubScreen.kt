@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -167,8 +166,6 @@ fun NetworkHubScreen(
 
     var wifiBandIdx by remember { mutableIntStateOf(0) }
     val is5g = wifiBandIdx == 1
-    val wifiAccent = if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight
-    val wifiGrad = if (is5g) listOf(CyberColors.PurpleDark, CyberColors.Blue) else listOf(CyberColors.Cyan, CyberColors.Green)
     val currentBasic = if (is5g) configState.wifi5Basic else configState.wifi24Basic
     val currentAdv = if (is5g) configState.wifi5Adv else configState.wifi24Adv
     val currentSub = if (is5g) configState.sub5 else configState.sub24
@@ -209,7 +206,6 @@ fun NetworkHubScreen(
         routerState.clients.filter { bandFilter == "ALL" || it.band == bandFilter }
     }
 
-    // Single LazyColumn so sub-tabs glide smoothly underneath the stationary Glass Top Bar
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -227,7 +223,7 @@ fun NetworkHubScreen(
                         "LAN" to Icons.Rounded.Hub
                     ),
                     selectedIndex = subTab,
-                    accent = if (subTab == 2) CyberColors.PurpleLight else CyberColors.CyanLight,
+                    accent = CyberColors.Primary,
                     onSelect = { subTab = it }
                 )
                 if (configState.isLoading || configState.isSaving) {
@@ -236,7 +232,7 @@ fun NetworkHubScreen(
                             .fillMaxWidth()
                             .height(3.dp)
                             .clip(RoundedCornerShape(99.dp)),
-                        color = CyberColors.CyanLight,
+                        color = CyberColors.Primary,
                         trackColor = CyberColors.RingTrack
                     )
                 }
@@ -247,7 +243,7 @@ fun NetworkHubScreen(
             0 -> {
                 if (routerState.clientActionMsg.isNotEmpty()) {
                     item(key = "client_msg") {
-                        InfoBanner(routerState.clientActionMsg, CyberColors.CyanLight)
+                        InfoBanner(routerState.clientActionMsg, CyberColors.Primary)
                     }
                 }
 
@@ -256,7 +252,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "CONNECTED DEVICES (${filteredClients.size})",
                             icon = Icons.Rounded.Devices,
-                            iconTint = CyberColors.CyanLight
+                            iconTint = CyberColors.Primary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -265,7 +261,7 @@ fun NetworkHubScreen(
                                 FilterChipPill(
                                     label = lbl,
                                     selected = bandFilter == key,
-                                    accent = if (key == "5G") CyberColors.PurpleLight else CyberColors.CyanLight
+                                    accent = CyberColors.Primary
                                 ) { bandFilter = key }
                             }
                         }
@@ -296,11 +292,11 @@ fun NetworkHubScreen(
                 }
 
                 item(key = "blacklist_card") {
-                    CyberCard(borderColor = CyberColors.Red.copy(alpha = 0.28f)) {
+                    CyberCard(borderColor = CyberColors.Danger.copy(alpha = 0.28f)) {
                         SectionHeader(
                             title = "MAC BLACKLIST (${routerState.blockedEntries.size})",
                             icon = Icons.Rounded.Shield,
-                            iconTint = CyberColors.RedLight,
+                            iconTint = CyberColors.Danger,
                             trailing = {
                                 Button(
                                     onClick = onSyncBlacklist,
@@ -318,8 +314,8 @@ fun NetworkHubScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallStatusBadge("2.4G: ${routerState.filter24Mode.uppercase(Locale.US)}", if (routerState.filter24Mode == "deny") CyberColors.RedLight else CyberColors.TextMuted)
-                            SmallStatusBadge("5G: ${routerState.filter5Mode.uppercase(Locale.US)}", if (routerState.filter5Mode == "deny") CyberColors.RedLight else CyberColors.TextMuted)
+                            SmallStatusBadge("2.4G: ${routerState.filter24Mode.uppercase(Locale.US)}", if (routerState.filter24Mode == "deny") CyberColors.Danger else CyberColors.TextMuted)
+                            SmallStatusBadge("5G: ${routerState.filter5Mode.uppercase(Locale.US)}", if (routerState.filter5Mode == "deny") CyberColors.Danger else CyberColors.TextMuted)
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -358,8 +354,8 @@ fun NetworkHubScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChipPill("2.4 GHz", manualSubcmd == "1") { manualSubcmd = "1" }
-                                    FilterChipPill("5 GHz", manualSubcmd == "0", CyberColors.PurpleLight) { manualSubcmd = "0" }
+                                    FilterChipPill("2.4 GHz", manualSubcmd == "1", CyberColors.Primary) { manualSubcmd = "1" }
+                                    FilterChipPill("5 GHz", manualSubcmd == "0", CyberColors.Primary) { manualSubcmd = "0" }
                                 }
                                 Button(
                                     onClick = {
@@ -368,11 +364,11 @@ fun NetworkHubScreen(
                                         }
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.22f))
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.18f))
                                 ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Block", color = CyberColors.RedLight, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("Block", color = CyberColors.Danger, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -402,7 +398,7 @@ fun NetworkHubScreen(
             1 -> {
                 if (configState.wifiMsg.isNotEmpty()) {
                     item(key = "wifi_msg") {
-                        val col = if (configState.wifiMsg.contains("error", true) || configState.wifiMsg.contains("fail", true)) CyberColors.RedLight else wifiAccent
+                        val col = if (configState.wifiMsg.contains("error", true) || configState.wifiMsg.contains("fail", true)) CyberColors.Danger else CyberColors.Secondary
                         InfoBanner(configState.wifiMsg, col)
                     }
                 }
@@ -411,19 +407,19 @@ fun NetworkHubScreen(
                     SegmentedTabRow(
                         items = listOf("2.4 GHz Radio" to Icons.Rounded.Wifi, "5 GHz Radio" to Icons.Rounded.Wifi),
                         selectedIndex = wifiBandIdx,
-                        accent = wifiAccent,
+                        accent = CyberColors.Primary,
                         onSelect = { wifiBandIdx = it }
                     )
                 }
 
                 item(key = "wifi_basic") {
-                    CyberCard(borderColor = wifiAccent.copy(alpha = 0.25f)) {
+                    CyberCard {
                         SectionHeader(
                             title = "${if (is5g) "5G" else "2.4G"} WI-FI MANAGER",
                             icon = Icons.Rounded.Wifi,
-                            iconTint = wifiAccent,
+                            iconTint = CyberColors.Primary,
                             trailing = {
-                                SmallStatusBadge("Ch ${currentBasic.activeChannel}", wifiAccent)
+                                SmallStatusBadge("Ch ${currentBasic.activeChannel}", CyberColors.Primary)
                             }
                         )
 
@@ -431,7 +427,7 @@ fun NetworkHubScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0 to "Main", 1 to "Aux 1", 2 to "Aux 2", 3 to "Aux 3").forEach { (sub, lbl) ->
-                                FilterChipPill(lbl, currentSub == sub, wifiAccent) {
+                                FilterChipPill(lbl, currentSub == sub, CyberColors.Primary) {
                                     onSelectWifiSub(is5g, sub)
                                 }
                             }
@@ -445,7 +441,7 @@ fun NetworkHubScreen(
                                     title = "5G Optimization (Band Steering)",
                                     subtitle = "Combine 2.4G & 5G under one SSID",
                                     checked = wifiSames,
-                                    accent = CyberColors.Purple,
+                                    accent = CyberColors.Secondary,
                                     onCheckedChange = { wifiSames = it }
                                 )
                             }
@@ -453,9 +449,9 @@ fun NetworkHubScreen(
                             SettingSwitchRow(
                                 title = "Enable ${if (is5g) "5G" else "2.4G"} Wi-Fi",
                                 subtitle = if (wifiOpen) "Radio active" else "Disabled",
-                                subtitleColor = if (wifiOpen) CyberColors.GreenLight else CyberColors.TextMuted,
+                                subtitleColor = if (wifiOpen) CyberColors.Secondary else CyberColors.TextMuted,
                                 checked = wifiOpen,
-                                accent = if (is5g) CyberColors.Purple else CyberColors.Green,
+                                accent = CyberColors.Secondary,
                                 onCheckedChange = { wifiOpen = it }
                             )
 
@@ -463,7 +459,7 @@ fun NetworkHubScreen(
                                 title = "SSID Broadcast",
                                 subtitle = if (broadcast) "Visible to nearby devices" else "Hidden network",
                                 checked = broadcast,
-                                accent = if (is5g) CyberColors.Purple else CyberColors.Green,
+                                accent = CyberColors.Secondary,
                                 onCheckedChange = { broadcast = it }
                             )
 
@@ -481,7 +477,7 @@ fun NetworkHubScreen(
                                 label = "Security / Auth Type",
                                 selectedValue = authType,
                                 options = AUTH_OPTIONS,
-                                accent = wifiAccent,
+                                accent = CyberColors.Primary,
                                 onSelected = { authType = it }
                             )
 
@@ -516,7 +512,7 @@ fun NetworkHubScreen(
                         GradientActionButton(
                             text = "Save & Apply ${if (is5g) "5G" else "2.4G"} Wi-Fi",
                             icon = Icons.Rounded.Check,
-                            colors = wifiGrad,
+                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                             enabled = !configState.isSaving,
                             onClick = {
                                 onSaveWifiBasic(
@@ -541,7 +537,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "${if (is5g) "5G" else "2.4G"} RADIO ADVANCE",
                             icon = Icons.Rounded.Tune,
-                            iconTint = wifiAccent,
+                            iconTint = CyberColors.Primary,
                             trailing = {
                                 IconButton(onClick = onReloadConfigs, modifier = Modifier.size(34.dp)) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = CyberColors.TextSecondary, modifier = Modifier.size(21.dp))
@@ -556,25 +552,25 @@ fun NetworkHubScreen(
                                 title = "WMM (Wi-Fi Multimedia)",
                                 subtitle = "QoS priority for voice & video",
                                 checked = wmm,
-                                accent = if (is5g) CyberColors.Purple else CyberColors.Green,
+                                accent = CyberColors.Secondary,
                                 onCheckedChange = { wmm = it }
                             )
 
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Box(Modifier.weight(1f)) {
-                                    SelectorDropdownRow("Channel", channel, if (is5g) CH_5_OPTIONS else CH_24_OPTIONS, wifiAccent) { channel = it }
+                                    SelectorDropdownRow("Channel", channel, if (is5g) CH_5_OPTIONS else CH_24_OPTIONS, CyberColors.Primary) { channel = it }
                                 }
                                 Box(Modifier.weight(1f)) {
-                                    SelectorDropdownRow("Bandwidth", bandwidth, if (is5g) BW_5_OPTIONS else BW_24_OPTIONS, wifiAccent) { bandwidth = it }
+                                    SelectorDropdownRow("Bandwidth", bandwidth, if (is5g) BW_5_OPTIONS else BW_24_OPTIONS, CyberColors.Primary) { bandwidth = it }
                                 }
                             }
 
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Box(Modifier.weight(1f)) {
-                                    SelectorDropdownRow("Wi-Fi Mode", workMode, if (is5g) MODE_5_OPTIONS else MODE_24_OPTIONS, wifiAccent) { workMode = it }
+                                    SelectorDropdownRow("Wi-Fi Mode", workMode, if (is5g) MODE_5_OPTIONS else MODE_24_OPTIONS, CyberColors.Primary) { workMode = it }
                                 }
                                 Box(Modifier.weight(1f)) {
-                                    SelectorDropdownRow("TX Power", txPower, TX_POWER_OPTIONS, wifiAccent) { txPower = it }
+                                    SelectorDropdownRow("TX Power", txPower, TX_POWER_OPTIONS, CyberColors.Primary) { txPower = it }
                                 }
                             }
 
@@ -586,7 +582,7 @@ fun NetworkHubScreen(
                         GradientActionButton(
                             text = "Save ${if (is5g) "5G" else "2.4G"} Radio Settings",
                             icon = Icons.Rounded.Check,
-                            colors = wifiGrad,
+                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                             enabled = !configState.isSaving,
                             onClick = {
                                 onSaveWifiAdvance(
@@ -607,19 +603,19 @@ fun NetworkHubScreen(
 
             2 -> {
                 item(key = "dhcp_dns") {
-                    CyberCard(borderColor = CyberColors.Purple.copy(alpha = 0.28f)) {
+                    CyberCard {
                         SectionHeader(
                             title = "DHCP & CUSTOM DNS",
                             icon = Icons.Rounded.Dns,
-                            iconTint = CyberColors.PurpleLight,
+                            iconTint = CyberColors.Primary,
                             trailing = {
-                                SmallStatusBadge(if (dhcpServer) "DHCP ON" else "DHCP OFF", if (dhcpServer) CyberColors.GreenLight else CyberColors.TextMuted)
+                                SmallStatusBadge(if (dhcpServer) "DHCP ON" else "DHCP OFF", if (dhcpServer) CyberColors.Secondary else CyberColors.TextMuted)
                             }
                         )
 
                         if (configState.dhcpMsg.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            val c = if (configState.dhcpMsg.contains("error", true) || configState.dhcpMsg.contains("fail", true) || configState.dhcpMsg.contains("valid", true)) CyberColors.RedLight else CyberColors.GreenLight
+                            val c = if (configState.dhcpMsg.contains("error", true) || configState.dhcpMsg.contains("fail", true) || configState.dhcpMsg.contains("valid", true)) CyberColors.Danger else CyberColors.Secondary
                             Text(configState.dhcpMsg, color = c, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
 
@@ -630,7 +626,7 @@ fun NetworkHubScreen(
                                 title = "DHCP Server",
                                 subtitle = "Auto-assign IP & DNS to clients",
                                 checked = dhcpServer,
-                                accent = CyberColors.Purple,
+                                accent = CyberColors.Secondary,
                                 onCheckedChange = { dhcpServer = it }
                             )
 
@@ -715,7 +711,7 @@ fun NetworkHubScreen(
                         GradientActionButton(
                             text = "Save DHCP & DNS Settings",
                             icon = Icons.Rounded.Check,
-                            colors = listOf(CyberColors.PurpleDark, CyberColors.Blue),
+                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                             enabled = !configState.isSaving,
                             onClick = {
                                 onSaveDhcpDns(
@@ -727,16 +723,16 @@ fun NetworkHubScreen(
                 }
 
                 item(key = "apn_main") {
-                    CyberCard(borderColor = CyberColors.Cyan.copy(alpha = 0.25f)) {
+                    CyberCard {
                         SectionHeader(
                             title = "MAIN APN SETTINGS",
                             icon = Icons.Rounded.Public,
-                            iconTint = CyberColors.CyanLight
+                            iconTint = CyberColors.Primary
                         )
 
                         if (configState.apnMsg.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            val c = if (configState.apnMsg.contains("error", true) || configState.apnMsg.contains("fail", true) || configState.apnMsg.contains("must", true)) CyberColors.RedLight else CyberColors.CyanLight
+                            val c = if (configState.apnMsg.contains("error", true) || configState.apnMsg.contains("fail", true) || configState.apnMsg.contains("must", true)) CyberColors.Danger else CyberColors.Secondary
                             Text(configState.apnMsg, color = c, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
 
@@ -747,7 +743,7 @@ fun NetworkHubScreen(
                                 title = "NAT",
                                 subtitle = "Network Address Translation (Default ON)",
                                 checked = natEnabled,
-                                accent = CyberColors.Green,
+                                accent = CyberColors.Secondary,
                                 onCheckedChange = { natEnabled = it }
                             )
 
@@ -766,7 +762,7 @@ fun NetworkHubScreen(
                                 label = "PDP Type",
                                 selectedValue = pdpType,
                                 options = PDP_OPTIONS,
-                                accent = CyberColors.CyanLight,
+                                accent = CyberColors.Primary,
                                 onSelected = { pdpType = it }
                             )
                         }
@@ -776,7 +772,7 @@ fun NetworkHubScreen(
                         GradientActionButton(
                             text = "Save Main APN Config",
                             icon = Icons.Rounded.Check,
-                            colors = listOf(CyberColors.Cyan, CyberColors.Green),
+                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
                             enabled = !configState.isSaving,
                             onClick = { onSaveApnMain(ApnMainConfig(natEnabled, mtu, pdpType)) }
                         )
@@ -788,18 +784,18 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "APN PROFILES (${configState.apnProfiles.size})",
                             icon = Icons.Rounded.ViewList,
-                            iconTint = CyberColors.GreenLight,
+                            iconTint = CyberColors.Secondary,
                             trailing = {
                                 Button(
                                     onClick = { confirmResetApn = true },
                                     enabled = !configState.isSaving,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     shape = RoundedCornerShape(9.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.16f))
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                                 ) {
-                                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(17.dp))
+                                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Reset", color = CyberColors.RedLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                    Text("Reset", color = CyberColors.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         )
@@ -811,8 +807,8 @@ fun NetworkHubScreen(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 configState.apnProfiles.forEachIndexed { idx, p ->
-                                    val border = if (p.defaultFlag) CyberColors.Green.copy(alpha = 0.5f) else CyberColors.BorderSubtle
-                                    val bg = if (p.defaultFlag) CyberColors.Green.copy(alpha = 0.06f) else CyberColors.BgInner
+                                    val border = if (p.defaultFlag) CyberColors.Secondary.copy(alpha = 0.5f) else CyberColors.BorderSubtle
+                                    val bg = if (p.defaultFlag) CyberColors.Secondary.copy(alpha = 0.06f) else CyberColors.BgInner
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -825,12 +821,12 @@ fun NetworkHubScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(p.name, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(p.apnName.ifBlank { "(Auto)" }, color = CyberColors.CyanLight, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                                            Text(p.apnName.ifBlank { "(Auto)" }, color = CyberColors.Primary, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
                                         }
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                             if (p.defaultFlag) {
-                                                SmallStatusBadge("ACTIVE", CyberColors.GreenLight)
+                                                SmallStatusBadge("ACTIVE", CyberColors.Secondary)
                                             } else {
                                                 Button(
                                                     onClick = { onSetDefaultApn(idx) },
@@ -839,7 +835,7 @@ fun NetworkHubScreen(
                                                     shape = RoundedCornerShape(9.dp),
                                                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                                                 ) {
-                                                    Text("Set Default", color = CyberColors.CyanLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                    Text("Set Default", color = CyberColors.Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                 }
                                                 if (p.editFlag) {
                                                     IconButton(
@@ -847,7 +843,7 @@ fun NetworkHubScreen(
                                                         enabled = !configState.isSaving,
                                                         modifier = Modifier.size(34.dp)
                                                     ) {
-                                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.RedLight, modifier = Modifier.size(19.dp))
+                                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.Danger, modifier = Modifier.size(19.dp))
                                                     }
                                                 }
                                             }
@@ -898,9 +894,9 @@ fun NetworkHubScreen(
                             modifier = Modifier.fillMaxWidth().height(44.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Add APN Profile", color = CyberColors.CyanLight, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                            Text("Add APN Profile", color = CyberColors.Primary, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                         }
                     }
                 }
@@ -912,7 +908,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "DHCP POOLS (CMD 208)",
                             icon = Icons.Rounded.Hub,
-                            iconTint = CyberColors.BlueLight,
+                            iconTint = CyberColors.Primary,
                             trailing = {
                                 IconButton(onClick = onReloadConfigs, modifier = Modifier.size(34.dp)) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = CyberColors.TextSecondary, modifier = Modifier.size(21.dp))
@@ -930,15 +926,15 @@ fun NetworkHubScreen(
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 configState.dhcpPools.forEachIndexed { i, p ->
-                                    FilterChipPill(p.iface.uppercase(Locale.US), i == safeIdx, CyberColors.BlueLight) { poolIdx = i }
+                                    FilterChipPill(p.iface.uppercase(Locale.US), i == safeIdx, CyberColors.Primary) { poolIdx = i }
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                KeyValueRow("LAN Gateway IP", pool.lanIp, CyberColors.CyanLight)
-                                KeyValueRow("DHCP Server", if (pool.enabled) "Enabled" else "Disabled", if (pool.enabled) CyberColors.GreenLight else CyberColors.TextMuted, monospace = false)
+                                KeyValueRow("LAN Gateway IP", pool.lanIp, CyberColors.Primary)
+                                KeyValueRow("DHCP Server", if (pool.enabled) "Enabled" else "Disabled", if (pool.enabled) CyberColors.Secondary else CyberColors.TextMuted, monospace = false)
                                 KeyValueRow("Subnet Mask", pool.netmask)
                                 KeyValueRow("IP Pool Range", "${pool.startIp} – ${pool.endIp}")
                                 KeyValueRow("Interface / MAC", "${pool.iface} · ${pool.mac}")
@@ -952,7 +948,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "DHCP LEASES (${configState.dhcpLeases.size})",
                             icon = Icons.Rounded.SettingsEthernet,
-                            iconTint = CyberColors.CyanLight
+                            iconTint = CyberColors.Primary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -972,7 +968,7 @@ fun NetworkHubScreen(
                                     ) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(lease.hostname, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                            Text(lease.ip, color = CyberColors.CyanLight, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                            Text(lease.ip, color = CyberColors.Primary, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Text(lease.mac, color = CyberColors.TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
@@ -990,7 +986,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "IP RESERVATIONS (${configState.ipReservations.size})",
                             icon = Icons.Rounded.Shield,
-                            iconTint = CyberColors.GreenLight
+                            iconTint = CyberColors.Secondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -999,7 +995,7 @@ fun NetworkHubScreen(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 configState.ipReservations.forEach { r ->
-                                    KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.CyanLight)
+                                    KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.Primary)
                                 }
                             }
                         }
@@ -1015,7 +1011,7 @@ fun NetworkHubScreen(
         AlertDialog(
             onDismissRequest = { pendingBlock = null },
             containerColor = CyberColors.BgCard,
-            title = { Text("Block Device?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            title = { Text("Block Device?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Block \"$display\" ($mac) on $bandLabel Wi-Fi?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
                 Button(
@@ -1025,7 +1021,7 @@ fun NetworkHubScreen(
                         manualRemark = ""
                         pendingBlock = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
                 ) { Text("Block", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -1038,7 +1034,7 @@ fun NetworkHubScreen(
         AlertDialog(
             onDismissRequest = { confirmResetApn = false },
             containerColor = CyberColors.BgCard,
-            title = { Text("Reset APN List?", color = CyberColors.RedLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            title = { Text("Reset APN List?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Restore APN profiles to factory defaults?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
                 Button(
@@ -1046,7 +1042,7 @@ fun NetworkHubScreen(
                         onResetApn()
                         confirmResetApn = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
                 ) { Text("Reset", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -1088,6 +1084,7 @@ private fun SmallStatusBadge(text: String, color: Color) {
 @Composable
 private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
     val is5g = client.band == "5G"
+    val bandColor = if (is5g) CyberColors.Secondary else CyberColors.Primary
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1114,7 +1111,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                         .background(CyberColors.BgCardElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = bandColor, modifier = Modifier.size(22.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1124,12 +1121,13 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
-                        SmallStatusBadge(client.band, if (is5g) CyberColors.PurpleLight else CyberColors.CyanLight)
+                        SmallStatusBadge(client.band, bandColor)
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(client.ip, color = CyberColors.CyanLight, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                    Text(client.ip, color = CyberColors.Primary, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -1139,11 +1137,11 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                 onClick = onBlock,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(9.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Red.copy(alpha = 0.18f))
+                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.18f))
             ) {
-                Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.RedLight, modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text("Block", color = CyberColors.RedLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                Text("Block", color = CyberColors.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -1158,16 +1156,16 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (client.rssi.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(15.dp))
                         Text("${client.rssi} dBm", color = CyberColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.PurpleLight, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(14.dp))
                     Text(formatLinkRate(client.txRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.CyanLight, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(14.dp))
                     Text(formatLinkRate(client.rxRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
                 }
             }
@@ -1177,6 +1175,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
 
 @Composable
 private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
+    val bandColor = if (entry.band == "5G") CyberColors.Secondary else CyberColors.Primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1189,8 +1188,16 @@ private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(entry.remarks.ifBlank { "Unnamed Device" }, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                SmallStatusBadge(entry.band, if (entry.band == "5G") CyberColors.PurpleLight else CyberColors.CyanLight)
+                Text(
+                    text = entry.remarks.ifBlank { "Unnamed Device" },
+                    color = CyberColors.TextMain,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                SmallStatusBadge(entry.band, bandColor)
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(entry.mac, color = CyberColors.TextMuted, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace)
@@ -1202,11 +1209,11 @@ private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
             onClick = onUnblock,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             shape = RoundedCornerShape(9.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Green.copy(alpha = 0.18f))
+            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Secondary.copy(alpha = 0.18f))
         ) {
-            Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.GreenLight, modifier = Modifier.size(17.dp))
+            Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
             Spacer(modifier = Modifier.width(5.dp))
-            Text("Unblock", color = CyberColors.GreenLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Text("Unblock", color = CyberColors.Secondary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
