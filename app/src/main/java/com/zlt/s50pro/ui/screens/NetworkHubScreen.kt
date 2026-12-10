@@ -80,6 +80,7 @@ import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.FilterChipPill
 import com.zlt.s50pro.ui.components.GradientActionButton
 import com.zlt.s50pro.ui.components.KeyValueRow
+import com.zlt.s50pro.ui.components.ScrollPageHeader
 import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.SelectorDropdownRow
@@ -213,6 +214,16 @@ fun NetworkHubScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Scrollable Page Header (Fills top space cleanly beside 3-dots menu)
+        item(key = "page_header") {
+            ScrollPageHeader(
+                title = "Network",
+                subtitle = "${routerState.clients.size} Connected · Wi-Fi, APN & LAN",
+                badgeText = if (configState.dhcpDns.dhcpServer) "DHCP ON" else "DHCP OFF",
+                badgeColor = if (configState.dhcpDns.dhcpServer) CyberColors.Secondary else CyberColors.TextMuted
+            )
+        }
+
         item(key = "net_subtabs") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SegmentedTabRow(
@@ -1094,6 +1105,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             .padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
+        // Top Row: Device Icon, Hostname, Band Badge, IP & Block Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1127,7 +1139,15 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                         SmallStatusBadge(client.band, bandColor)
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(client.ip, color = CyberColors.Primary, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = client.ip,
+                        color = CyberColors.Primary,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -1141,32 +1161,81 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text("Block", color = CyberColors.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                Text("Block", color = CyberColors.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
             }
         }
 
         HorizontalDivider(color = CyberColors.BorderSubtle)
 
+        // Sub-Row 1: MAC Address & Signal Strength (Zero vertical wrapping)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(client.mac, color = CyberColors.TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (client.rssi.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(15.dp))
-                        Text("${client.rssi} dBm", color = CyberColors.TextSecondary, fontSize = 12.sp)
-                    }
+            Text(
+                text = client.mac,
+                color = CyberColors.TextMuted,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (client.rssi.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = "${client.rssi} dBm",
+                        color = CyberColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            }
+        }
+
+        // Sub-Row 2: Connected SSID & Link Rates (TX / RX never wrap vertically)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = client.ssid,
+                color = CyberColors.TextSecondary,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(14.dp))
-                    Text(formatLinkRate(client.txRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
+                    Text(
+                        text = formatLinkRate(client.txRate),
+                        color = CyberColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(14.dp))
-                    Text(formatLinkRate(client.rxRate), color = CyberColors.TextSecondary, fontSize = 12.sp)
+                    Text(
+                        text = formatLinkRate(client.rxRate),
+                        color = CyberColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -1213,7 +1282,7 @@ private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
         ) {
             Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
             Spacer(modifier = Modifier.width(5.dp))
-            Text("Unblock", color = CyberColors.Secondary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Text("Unblock", color = CyberColors.Secondary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
         }
     }
 }
