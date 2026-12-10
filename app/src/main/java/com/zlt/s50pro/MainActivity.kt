@@ -113,7 +113,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         ) {
                             Text(
                                 text = "ZLT S50 PRO",
-                                color = if (selectedTab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan,
+                                color = if (selectedTab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.CyanLight,
                                 fontSize = 15.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.6.sp
@@ -158,14 +158,14 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                             AppTab.SMS -> Icons.Rounded.Sms
                             AppTab.V2RAY -> Icons.Rounded.VpnKey
                         }
-                        val accent = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.Cyan
+                        val accent = if (tab == AppTab.V2RAY) CyberColors.PurpleLight else CyberColors.CyanLight
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { vm.selectTab(tab) },
                             icon = {
                                 if (tab == AppTab.SMS && routerState.smsUnread > 0) {
                                     BadgedBox(badge = {
-                                        Badge(containerColor = CyberColors.Cyan, contentColor = Color(0xFF06131A)) {
+                                        Badge(containerColor = CyberColors.CyanLight, contentColor = Color(0xFF06131A)) {
                                             Text("${routerState.smsUnread}")
                                         }
                                     }) {
@@ -197,16 +197,18 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         ) {
             Crossfade(
                 targetState = selectedTab,
-                animationSpec = tween(durationMillis = 160),
+                animationSpec = tween(durationMillis = 150),
                 label = "tabCrossfade"
             ) { tab ->
                 when (tab) {
                     AppTab.HOME -> DashboardScreen(
                         state = routerState,
+                        configState = configState,
                         bandHexMask = vm.currentBandHexMask(),
                         onToggleBand4g = vm::toggleBand4gSwitch,
                         onToggleBand = vm::toggleBandSelection,
                         onSaveBandLock = vm::saveBandLock,
+                        onOpenClients = { vm.selectTab(AppTab.NETWORK) },
                         onOpenSms = { vm.selectTab(AppTab.SMS) },
                         onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
                     )
@@ -264,7 +266,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         AlertDialog(
             onDismissRequest = { vm.dismissLoginDialog() },
             containerColor = CyberColors.BgCard,
-            title = { Text("Router Login & Settings", color = CyberColors.Cyan, fontWeight = FontWeight.Bold) },
+            title = { Text("Router Login & Settings", color = CyberColors.CyanLight, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -303,7 +305,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 Button(
                     onClick = { vm.saveCredentialsAndLogin(user, pass) },
                     shape = RoundedCornerShape(9.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Blue)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.CyanDark)
                 ) { Text("Save & Connect", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
