@@ -353,4 +353,36 @@ fun DeviceWanScreen(
                         KeyValueRow("CA Combination", state.caCombo, CyberColors.PurpleLight)
                         KeyValueRow("Sec PCI / EARFCN", "${state.secPci.ifEmpty { "-" }} / ${state.secFreq.ifEmpty { "-" }}")
                         KeyValueRow("Sec RSRP / RSSI", "${state.secRsrp.ifEmpty { "-" }} dBm / ${state.secRssi.ifEmpty { "-" }} dBm")
-                        KeyValueRow("
+                        KeyValueRow("Sec SINR / RSRQ", "${state.secSinr.ifEmpty { "-" }} dB / ${state.secRsrq.ifEmpty { "-" }} dB")
+                    }
+                }
+            }
+
+            item(key = "business_traffic") {
+                CyberCard {
+                    SectionHeader("BUSINESS TRAFFIC STATS", Icons.Rounded.DataUsage, CyberColors.GreenLight)
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val startupTotal = state.startupFlowDlMb + state.startupFlowUlMb
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KeyValueRow(
+                            "Startup DL / UL",
+                            "${String.format(Locale.US, "%.2f", state.startupFlowDlMb)} MB / ${String.format(Locale.US, "%.2f", state.startupFlowUlMb)} MB"
+                        )
+                        KeyValueRow("Total Startup Traffic", formatMbAuto(startupTotal), CyberColors.CyanLight)
+                        KeyValueRow("Total Historical Traffic", formatMbAuto(state.historicalFlowMb), CyberColors.GreenLight)
+                        KeyValueRow("Live LTE Speed", "DL ${state.dlSpeedRaw} · UL ${state.ulSpeedRaw}")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatMbAuto(mb: Float): String {
+    return if (mb >= 1024f) {
+        String.format(Locale.US, "%.2f GB (%.0f MB)", mb / 1024f, mb)
+    } else {
+        String.format(Locale.US, "%.2f MB", mb)
+    }
+}
