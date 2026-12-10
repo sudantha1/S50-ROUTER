@@ -60,6 +60,7 @@ import com.zlt.s50pro.data.V2RayProfile
 import com.zlt.s50pro.data.V2RayUiState
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.KeyValueRow
+import com.zlt.s50pro.ui.components.ScrollPageHeader
 import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SettingSwitchRow
 import com.zlt.s50pro.ui.components.SparklineChart
@@ -106,7 +107,17 @@ fun V2RayScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header Status Banner
+        // Scrollable Page Header
+        item(key = "page_header") {
+            ScrollPageHeader(
+                title = "V2Ray",
+                subtitle = "Port 90 · ${state.protocol} ${state.network}",
+                badgeText = if (xrayUp) "ACTIVE" else "STOPPED",
+                badgeColor = if (xrayUp) CyberColors.Secondary else CyberColors.Danger
+            )
+        }
+
+        // Status Strip
         item(key = "v2_header") {
             CyberCard(contentPadding = 14.dp) {
                 Row(
