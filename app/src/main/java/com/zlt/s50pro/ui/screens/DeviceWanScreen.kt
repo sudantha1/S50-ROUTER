@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import com.zlt.s50pro.ui.components.CircularRingGauge
 import com.zlt.s50pro.ui.components.CopyableKeyValueRow
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.KeyValueRow
+import com.zlt.s50pro.ui.components.ScrollPageHeader
 import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.SignalBarsIndicator
@@ -69,6 +71,16 @@ fun DeviceWanScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Scrollable Page Header (Fills top space cleanly beside 3-dots menu)
+        item(key = "page_header") {
+            ScrollPageHeader(
+                title = "Device",
+                subtitle = "${state.boardModel} · FW ${state.fwVersion}",
+                badgeText = state.simSlot,
+                badgeColor = CyberColors.Secondary
+            )
+        }
+
         item(key = "dev_subtabs") {
             SegmentedTabRow(
                 items = listOf(
@@ -107,7 +119,7 @@ fun DeviceWanScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = state.runningTimeClock,
                                     color = CyberColors.Primary,
@@ -123,8 +135,15 @@ fun DeviceWanScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             val peak = state.cpuHistory.maxOrNull()?.let { String.format(Locale.US, "%.1f%%", it) } ?: "-"
-                            Text("Peak CPU $peak", color = CyberColors.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "Peak CPU $peak",
+                                color = CyberColors.TextSecondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                softWrap = false
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -189,20 +208,34 @@ fun DeviceWanScreen(
 
                     val usedRamMb = ((state.memTotalKb - state.memAvailKb).coerceAtLeast(0)) / 1024f
                     val totalRamMb = state.memTotalKb / 1024f
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("System RAM (${state.memStatus})", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "${String.format(Locale.US, "%.1f", usedRamMb)} / ${String.format(Locale.US, "%.1f", totalRamMb)} MB",
+                            text = "System RAM (${state.memStatus})",
+                            color = CyberColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", usedRamMb)} / ${String.format(Locale.US, "%.1f", totalRamMb)} MB",
                             color = CyberColors.Secondary,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     AnimatedMetricBar(state.memUsedPercent, CyberColors.SecondaryDark, CyberColors.Secondary)
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
-                        "Free: ${state.memFreeKb} kB · Cache: ${state.memCacheKb} kB · tmpfs: ${state.tmpfsKb} kB",
+                        text = "Free: ${state.memFreeKb} kB · Cache: ${state.memCacheKb} kB · tmpfs: ${state.tmpfsKb} kB",
                         color = CyberColors.TextMuted,
                         fontSize = 11.5.sp
                     )
@@ -211,20 +244,34 @@ fun DeviceWanScreen(
 
                     val usedFlMb = state.flashUsedKb / 1024f
                     val totalFlMb = state.flashTotalKb / 1024f
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("FLASH Storage (${state.flashStatus})", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB",
+                            text = "FLASH Storage (${state.flashStatus})",
+                            color = CyberColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB",
                             color = CyberColors.Primary,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     AnimatedMetricBar(state.flashUsedPercent, CyberColors.PrimaryDark, CyberColors.Primary)
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
-                        "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB",
+                        text = "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB",
                         color = CyberColors.TextMuted,
                         fontSize = 11.5.sp
                     )
