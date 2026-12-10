@@ -5,11 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +20,7 @@ import androidx.compose.material.icons.rounded.CellTower
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
@@ -35,12 +34,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.ui.components.AnimatedMetricBar
+import com.zlt.s50pro.ui.components.CircularRingGauge
 import com.zlt.s50pro.ui.components.CopyableKeyValueRow
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.KeyValueRow
@@ -72,7 +73,7 @@ fun DeviceWanScreen(state: RouterUiState) {
                     "WAN & CA Details" to Icons.Rounded.CellTower
                 ),
                 selectedIndex = subTab,
-                accent = CyberColors.Cyan,
+                accent = CyberColors.CyanLight,
                 onSelect = { subTab = it }
             )
         }
@@ -88,123 +89,188 @@ fun DeviceWanScreen(state: RouterUiState) {
 
 @Composable
 private fun DeviceInfoTab(state: RouterUiState) {
+    val cpuPct = (state.cpuUsage ?: 0f).coerceIn(0f, 100f)
+    val cpuColor = when {
+        cpuPct < 50f -> CyberColors.CyanLight
+        cpuPct < 80f -> CyberColors.Amber
+        else -> CyberColors.RedLight
+    }
+    val ramColor = when {
+        state.memUsedPercent < 65 -> CyberColors.PurpleLight
+        state.memUsedPercent < 85 -> CyberColors.Amber
+        else -> CyberColors.RedLight
+    }
+    val flashColor = when {
+        state.flashUsedPercent < 70 -> CyberColors.Green
+        state.flashUsedPercent < 88 -> CyberColors.Amber
+        else -> CyberColors.RedLight
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Row 1: Running Time + CPU Sparkline
-        item(key = "dev_kpis") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 13.dp) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("RUNNING TIME", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(state.systemKernel, color = CyberColors.GreenLight, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(state.runningTimeClock, color = CyberColors.Cyan, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Load: ${state.cpuLoadAvg}", color = CyberColors.TextMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-
-                CyberCard(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = 0.dp) {
-                    Column(Modifier.padding(start = 13.dp, end = 13.dp, top = 13.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("CPU RATIO", color = CyberColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            val peak = state.cpuHistory.maxOrNull()?.let { String.format(Locale.US, "%.1f%%", it) } ?: "-"
-                            Text("MAX $peak", color = CyberColors.TextMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+        // Row 1: Running Time & Live CPU Sparkline Card
+        item(key = "dev_uptime") {
+            CyberCard(contentPadding = 0.dp) {
+                Column(Modifier.padding(start = 15.dp, end = 15.dp, top = 14.dp)) {
+                    SectionHeader(
+                        title = "SYSTEM RUNTIME",
+                        icon = Icons.Rounded.Schedule,
+                        iconTint = CyberColors.CyanLight,
+                        trailing = {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(CyberColors.Green.copy(alpha = 0.14f))
+                                    .border(1.dp, CyberColors.Green.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(state.systemKernel, color = CyberColors.GreenLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val cpuStr = state.cpuUsage?.let { String.format(Locale.US, "%.2f%%", it) } ?: "-"
-                        Text(cpuStr, color = CyberColors.TextMain, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    SparklineChart(
-                        data = state.cpuHistory,
-                        minVal = 0f,
-                        maxVal = maxOf(35f, (state.cpuHistory.maxOrNull() ?: 35f) * 1.15f),
-                        lineColor = CyberColors.Blue,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column {
+                            Text(
+                                text = state.runningTimeClock,
+                                color = CyberColors.CyanLight,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Load Avg: ${state.cpuLoadAvg}",
+                                color = CyberColors.TextMuted,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        val peak = state.cpuHistory.maxOrNull()?.let { String.format(Locale.US, "%.1f%%", it) } ?: "-"
+                        Text("Peak CPU $peak", color = CyberColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+                SparklineChart(
+                    data = state.cpuHistory,
+                    minVal = 0f,
+                    maxVal = maxOf(35f, (state.cpuHistory.maxOrNull() ?: 35f) * 1.15f),
+                    lineColor = CyberColors.CyanLight,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                )
             }
         }
 
-        // Row 2: Memory & Flash Progress Bars (CMD 207)
-        item(key = "mem_flash") {
+        // Row 2: 3-Ring Hardware Utilization (CPU, RAM, FLASH) — Signature Video Ring Style
+        item(key = "hw_rings") {
             CyberCard {
                 SectionHeader(
-                    title = "MEMORY & FLASH STORAGE",
+                    title = "HARDWARE TELEMETRY",
                     icon = Icons.Rounded.Memory,
                     iconTint = CyberColors.PurpleLight
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // System RAM Bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularRingGauge(
+                        label = "CPU",
+                        valueText = state.cpuUsage?.let { String.format(Locale.US, "%.0f", it) } ?: "-",
+                        unitText = "%",
+                        progress = (cpuPct / 100f).coerceIn(0.04f, 1f),
+                        ringColor = cpuColor,
+                        ringSize = 86.dp,
+                        strokeWidth = 6.5.dp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CircularRingGauge(
+                        label = "RAM",
+                        valueText = "${state.memUsedPercent}",
+                        unitText = "%",
+                        progress = (state.memUsedPercent / 100f).coerceIn(0.04f, 1f),
+                        ringColor = ramColor,
+                        ringSize = 86.dp,
+                        strokeWidth = 6.5.dp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CircularRingGauge(
+                        label = "FLASH",
+                        valueText = "${state.flashUsedPercent}",
+                        unitText = "%",
+                        progress = (state.flashUsedPercent / 100f).coerceIn(0.04f, 1f),
+                        ringColor = flashColor,
+                        ringSize = 86.dp,
+                        strokeWidth = 6.5.dp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Detailed Memory & Flash Bars
                 val usedRamMb = ((state.memTotalKb - state.memAvailKb).coerceAtLeast(0)) / 1024f
                 val totalRamMb = state.memTotalKb / 1024f
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("System RAM (${state.memStatus})", color = CyberColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("System RAM (${state.memStatus})", color = CyberColors.TextSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "${String.format(Locale.US, "%.1f", usedRamMb)} / ${String.format(Locale.US, "%.1f", totalRamMb)} MB (${state.memUsedPercent}%)",
+                        "${String.format(Locale.US, "%.1f", usedRamMb)} / ${String.format(Locale.US, "%.1f", totalRamMb)} MB",
                         color = CyberColors.PurpleLight,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                AnimatedMetricBar(state.memUsedPercent, CyberColors.PurpleDark, CyberColors.PurpleLight)
                 Spacer(modifier = Modifier.height(5.dp))
+                AnimatedMetricBar(state.memUsedPercent, CyberColors.PurpleDark, CyberColors.PurpleLight)
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "Total: ${state.memTotalKb} kB · Free: ${state.memFreeKb} kB · Cache: ${state.memCacheKb} kB",
+                    "Free: ${state.memFreeKb} kB · Cache: ${state.memCacheKb} kB · tmpfs: ${state.tmpfsKb} kB",
                     color = CyberColors.TextMuted,
                     fontSize = 10.5.sp
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Flash Storage Bar
                 val usedFlMb = state.flashUsedKb / 1024f
                 val totalFlMb = state.flashTotalKb / 1024f
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("FLASH Storage (${state.flashStatus})", color = CyberColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("FLASH Storage (${state.flashStatus})", color = CyberColors.TextSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB (${state.flashUsedPercent}%)",
+                        "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB",
                         color = CyberColors.GreenLight,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                AnimatedMetricBar(state.flashUsedPercent, Color(0xFF059669), CyberColors.GreenLight)
                 Spacer(modifier = Modifier.height(5.dp))
+                AnimatedMetricBar(state.flashUsedPercent, Color(0xFF059669), CyberColors.GreenLight)
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB · tmpfs: ${state.tmpfsKb} kB",
+                    "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB",
                     color = CyberColors.TextMuted,
                     fontSize = 10.5.sp
                 )
             }
         }
 
-        // Row 3: Device & Version Information
+        // Row 3: Device & Version Info
         item(key = "device_version") {
             CyberCard {
-                SectionHeader(
-                    title = "DEVICE & VERSION INFO",
-                    icon = Icons.Rounded.Storage,
-                    iconTint = CyberColors.Cyan
-                )
+                SectionHeader("DEVICE & VERSION INFO", Icons.Rounded.Storage, CyberColors.CyanLight)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KeyValueRow("Model", state.boardModel, CyberColors.Cyan)
+                    KeyValueRow("Model", state.boardModel, CyberColors.CyanLight)
                     KeyValueRow("Software Version", state.fwVersion)
                     KeyValueRow("Hardware Version", state.hwVersion)
                     CopyableKeyValueRow("Serial Number (SN)", state.deviceSn, CyberColors.TextMain)
@@ -216,7 +282,7 @@ private fun DeviceInfoTab(state: RouterUiState) {
             }
         }
 
-        // Row 4: Modem & SIM Information (1-tap Copy)
+        // Row 4: Modem & SIM Info (1-tap Copy)
         item(key = "modem_sim") {
             CyberCard {
                 SectionHeader(
@@ -238,7 +304,7 @@ private fun DeviceInfoTab(state: RouterUiState) {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CopyableKeyValueRow("IMEI", state.imei, CyberColors.Cyan)
+                    CopyableKeyValueRow("IMEI", state.imei, CyberColors.CyanLight)
                     CopyableKeyValueRow("IMSI", state.imsi)
                     CopyableKeyValueRow("ICCID", state.iccid)
                     CopyableKeyValueRow("MSISDN (Number)", state.msisdn, CyberColors.GreenLight)
@@ -259,33 +325,32 @@ private fun WanDetailsTab(state: RouterUiState) {
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Mobile Network Parameters (CMD 205)
         item(key = "wan_params") {
             CyberCard {
                 SectionHeader(
                     title = "MOBILE NETWORK (CMD 205)",
                     icon = Icons.Rounded.CellTower,
-                    iconTint = CyberColors.Cyan,
+                    iconTint = CyberColors.CyanLight,
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SignalBarsIndicator(level = state.signalLevel, maxHeight = 13.dp)
-                            Text("${state.signalLevel}/5", color = CyberColors.GreenLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            SignalBarsIndicator(level = state.signalLevel, barWidth = 3.5.dp, maxHeight = 14.dp)
+                            Text("${state.signalLevel}/5", color = CyberColors.CyanLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KeyValueRow("Network Mode", state.networkMode, CyberColors.Cyan)
+                    KeyValueRow("Network Mode", state.networkMode, CyberColors.CyanLight)
                     KeyValueRow("Operator", state.operatorName, monospace = false)
                     KeyValueRow("PLMN / FPLMN", "${state.plmn} / ${state.fplmn}")
                     KeyValueRow("RSRP / RSSI", "${state.rsrp?.toInt() ?: "-"} dBm / ${state.rssi} dBm", CyberColors.GreenLight)
-                    KeyValueRow("SINR / RSRQ", "${state.sinr?.toInt() ?: "-"} dB / ${state.rsrq?.toInt() ?: "-"} dB", CyberColors.Cyan)
-                    KeyValueRow("Current Band / BW", "B${state.band} · ${state.bandwidth} MHz", CyberColors.Cyan)
+                    KeyValueRow("SINR / RSRQ", "${state.sinr?.toInt() ?: "-"} dB / ${state.rsrq?.toInt() ?: "-"} dB", CyberColors.CyanLight)
+                    KeyValueRow("Current Band / BW", "B${state.band} · ${state.bandwidth} MHz", CyberColors.CyanLight)
                     KeyValueRow("PCI / EARFCN", "${state.pci} / ${state.freq}")
                     KeyValueRow("eNodeB ID / Cell ID", "${state.enodebId} / ${state.cellId}")
                     KeyValueRow("TAC (4G)", state.tac)
-                    CopyableKeyValueRow("ECGI", state.ecgi, CyberColors.Cyan)
+                    CopyableKeyValueRow("ECGI", state.ecgi, CyberColors.CyanLight)
                     KeyValueRow("CQI / Rank (4G)", "${state.cqi} / Rank ${state.rank4g}")
                     KeyValueRow("DL / UL MCS", "${state.dlMcs} / ${state.ulMcs}")
                     KeyValueRow("Max DL / UL QAM", "${state.maxDlQam} / ${state.maxUlQam}")
@@ -296,7 +361,6 @@ private fun WanDetailsTab(state: RouterUiState) {
             }
         }
 
-        // Secondary CA Carrier Status
         item(key = "ca_status") {
             CyberCard(borderColor = if (state.caActive) CyberColors.Purple.copy(alpha = 0.4f) else CyberColors.Border) {
                 SectionHeader(
@@ -319,14 +383,9 @@ private fun WanDetailsTab(state: RouterUiState) {
             }
         }
 
-        // Business Traffic Statistics
         item(key = "business_traffic") {
             CyberCard {
-                SectionHeader(
-                    title = "BUSINESS TRAFFIC STATS",
-                    icon = Icons.Rounded.DataUsage,
-                    iconTint = CyberColors.GreenLight
-                )
+                SectionHeader("BUSINESS TRAFFIC STATS", Icons.Rounded.DataUsage, CyberColors.GreenLight)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 val startupTotal = state.startupFlowDlMb + state.startupFlowUlMb
@@ -335,7 +394,7 @@ private fun WanDetailsTab(state: RouterUiState) {
                         "Startup DL / UL",
                         "${String.format(Locale.US, "%.2f", state.startupFlowDlMb)} MB / ${String.format(Locale.US, "%.2f", state.startupFlowUlMb)} MB"
                     )
-                    KeyValueRow("Total Startup Traffic", formatMbAuto(startupTotal), CyberColors.Cyan)
+                    KeyValueRow("Total Startup Traffic", formatMbAuto(startupTotal), CyberColors.CyanLight)
                     KeyValueRow("Total Historical Traffic", formatMbAuto(state.historicalFlowMb), CyberColors.GreenLight)
                     KeyValueRow("Live LTE Speed", "DL ${state.dlSpeedRaw} · UL ${state.ulSpeedRaw}")
                 }
