@@ -4,9 +4,16 @@ import android.app.Application
 import android.util.Base64
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.zlt.s50pro.data.ApnMainConfig
+import com.zlt.s50pro.data.ApnProfile
 import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.BlockedEntry
+import com.zlt.s50pro.data.DhcpDnsConfig
+import com.zlt.s50pro.data.DhcpLeaseEntry
+import com.zlt.s50pro.data.DhcpPoolInfo
+import com.zlt.s50pro.data.IpReservationEntry
 import com.zlt.s50pro.data.MacFilterBandState
+import com.zlt.s50pro.data.NetworkConfigUiState
 import com.zlt.s50pro.data.PrefsStore
 import com.zlt.s50pro.data.RouterApi
 import com.zlt.s50pro.data.RouterUiState
@@ -14,6 +21,8 @@ import com.zlt.s50pro.data.SmsMessage
 import com.zlt.s50pro.data.V2RayLogEntry
 import com.zlt.s50pro.data.V2RayProfile
 import com.zlt.s50pro.data.V2RayUiState
+import com.zlt.s50pro.data.WifiAdvanceConfig
+import com.zlt.s50pro.data.WifiBasicConfig
 import com.zlt.s50pro.data.WifiClient
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -43,11 +52,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = PrefsStore(application)
     private val api = RouterApi()
 
-    private val _selectedTab = MutableStateFlow(AppTab.DASHBOARD)
+    private val _selectedTab = MutableStateFlow(AppTab.HOME)
     val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
 
     private val _routerState = MutableStateFlow(RouterUiState(pollMs = prefs.pollMs))
     val routerState: StateFlow<RouterUiState> = _routerState.asStateFlow()
+
+    private val _configState = MutableStateFlow(NetworkConfigUiState())
+    val configState: StateFlow<NetworkConfigUiState> = _configState.asStateFlow()
 
     private val _v2rayState = MutableStateFlow(V2RayUiState())
     val v2rayState: StateFlow<V2RayUiState> = _v2rayState.asStateFlow()
@@ -57,13 +69,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var isUpdatingRouter = false
     private var isPollingV2Ray = false
     private var smsSettingsLoaded = false
+    private var networkConfigsLoaded = false
 
     private val macState = mutableMapOf(
-        "1" to MacFilterBandState(), // 2.4G
-        "0" to MacFilterBandState()  // 5G
+        "1" to MacFilterBandState(),
+        "0" to MacFilterBandState()
     )
 
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val leaseDateFmt = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
 
     init {
         if (prefs.username.isBlank() || prefs.password.isBlank()) {
@@ -75,12 +89,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: AppTab) {
         _selectedTab.value = tab
-        if (tab == AppTab.V2RAY) {
-            refreshV2RayAll()
-        } else if (tab == AppTab.SMS) {
-            fetchSmsBox(isOutbox = false)
-            fetchSmsBox(isOutbox = true)
-            if (!smsSettingsLoaded) fetchSmsSettings()
+        when (tab) {
+            AppTab.NETWORK -> {
+                if (!networkConfigsLoaded) loadAllNetworkConfigs()
+            }
+            AppTab.SMS -> {
+                fetchSmsBox(isOutbox = false)
+                fetchSmsBox(isOutbox = true)
+                if (!smsSettingsLoaded) fetchSmsSettings()
+            }
+            AppTab.V2RAY -> refreshV2RayAll()
+            else -> Unit
         }
     }
 
@@ -93,16 +112,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _routerState.update { it.copy(needsLogin = false, bandUiInitialized = false) }
         viewModelScope.launch {
             updateRouterDashboard(forceReLogin = true)
+            loadAllNetworkConfigs()
         }
     }
 
-    fun dismissLoginDialog() {
-        _routerState.update { it.copy(needsLogin = false) }
-    }
-
-    fun openLoginDialog() {
-        _routerState.update { it.copy(needsLogin = true) }
-    }
+    fun dismissLoginDialog() = _routerState.update { it.copy(needsLogin = false) }
+    fun openLoginDialog() = _routerState.update { it.copy(needsLogin = true) }
 
     fun setPollInterval(ms: Long) {
         prefs.pollMs = ms
@@ -110,12 +125,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startRouterPolling()
     }
 
-    fun manualRefreshRouter() {
-        _routerState.update { it.copy(bandUiInitialized = false) }
-        viewModelScope.launch { updateRouterDashboard(forceReLogin = false) }
+    fun manualRefreshCurrentTab() {
+        when (_selectedTab.value) {
+            AppTab.V2RAY -> refreshV2RayAll()
+            AppTab.NETWORK -> {
+                viewModelScope.launch { updateRouterDashboard(forceReLogin = false) }
+                loadAllNetworkConfigs()
+            }
+            AppTab.SMS -> {
+                fetchSmsBox(isOutbox = false)
+                fetchSmsBox(isOutbox = true)
+                fetchSmsSettings()
+            }
+            else -> {
+                _routerState.update { it.copy(bandUiInitialized = false) }
+                viewModelScope.launch { updateRouterDashboard(forceReLogin = false) }
+            }
+        }
     }
 
-    /* ==================== Router Polling & Auth ==================== */
+    /* ==================== Router Live Polling & Auth ==================== */
 
     private fun startRouterPolling() {
         routerPollJob?.cancel()
@@ -181,12 +210,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val d133 = batch[0]
             if (!d133.optBoolean("success", false)) {
                 _routerState.update {
-                    it.copy(
-                        isConnected = false,
-                        isError = true,
-                        statusText = "Auth Needed",
-                        needsLogin = true
-                    )
+                    it.copy(isConnected = false, isError = true, statusText = "Auth Needed", needsLogin = true)
                 }
                 return
             }
@@ -210,12 +234,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         } catch (e: Exception) {
             _routerState.update {
-                it.copy(
-                    isConnected = false,
-                    isError = true,
-                    statusText = "Offline",
-                    bandActionMsg = e.message ?: "Router unreachable"
-                )
+                it.copy(isConnected = false, isError = true, statusText = "Offline", bandActionMsg = e.message ?: "Router unreachable")
             }
         } finally {
             isUpdatingRouter = false
@@ -246,8 +265,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val dlMbps = parseSpeedToMbps(dlRaw)
         val ulMbps = parseSpeedToMbps(ulRaw)
 
-        val caActive = d205.optString("CA_ACTIVE_STATUS") == "1"
-        val sigLvlRaw = d113.optString("signal_lvl").toIntOrNull()
+        val caActive = d205.optString("CA_ACTIVE_STATUS") == "1" || d205.optString("ca_state") == "1"
+        val sigLvlRaw = d205.optString("signal_lvl").ifEmpty { d113.optString("signal_lvl") }.toIntOrNull()
         val sigLvl = (sigLvlRaw ?: when {
             rsrp == null -> 0
             rsrp >= -85 -> 5
@@ -258,19 +277,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }).coerceIn(0, 5)
         val qLabels = listOf("No Signal", "Poor", "Fair", "Good", "Strong", "Excellent")
 
-        val freeRam = d207.optString("memoryFree").toIntOrNull()?.let { "${it / 1024} MB" } ?: "-"
-        val freeFlash = d207.optString("flash_availeble").toIntOrNull()?.let { "${it / 1024} MB" } ?: "-"
+        // Memory parsing from CMD 207 ("170940 kB, 52144 kB, 36348 kB, 84668 kB")
+        val memParts = d207.optString("memory").split(",").map { parseKbInt(it) }
+        val memTotalKb = memParts.getOrElse(0) { 0 }
+        val memFreeKb = memParts.getOrElse(1) { parseKbInt(d207.optString("memoryFree")) }
+        val memCacheKb = memParts.getOrElse(2) { 0 }
+        val memAvailKb = memParts.getOrElse(3) { memFreeKb + memCacheKb }
+        val memUsedKb = (memTotalKb - memAvailKb).coerceAtLeast(0)
+        val memPct = if (memTotalKb > 0) ((memUsedKb * 100) / memTotalKb).coerceIn(0, 100) else 0
 
-        // Clients
+        val tmpfsKb = parseKbInt(d207.optString("tmpfsDiskinfo"))
+        val flashTotalKb = parseKbInt(d207.optString("flash_total"))
+        val flashAvailKb = parseKbInt(d207.optString("flash_availeble"))
+        val ubiUsedKb = parseKbInt(d207.optString("ubi0UserdataDiskinfo"))
+            .takeIf { it > 0 } ?: (flashTotalKb - flashAvailKb).coerceAtLeast(0)
+        val flashPct = if (flashTotalKb > 0) ((ubiUsedKb * 100) / flashTotalKb).coerceIn(0, 100) else 0
+
+        val freeRamMb = if (memFreeKb > 0) "${memFreeKb / 1024} MB" else "-"
+        val freeFlashMb = if (flashAvailKb > 0) "${flashAvailKb / 1024} MB" else "-"
+
+        val uptimeRaw = d207.optString("uptime").ifEmpty { d133.optString("uptime") }
+
         val clients = buildList {
             parseClientsArray(d224.optJSONArray("wlan24g_wifi_info"), "2.4G", this)
             parseClientsArray(d225.optJSONArray("wlan5g_wifi_info"), "5G", this)
         }
 
-        // Blacklist
         if (d278_24.optBoolean("success", false)) macState["1"] = parseMacFilter(d278_24)
         if (d278_5.optBoolean("success", false)) macState["0"] = parseMacFilter(d278_5)
         val blockedList = buildBlockedEntries()
+
+        val modTypeStr = listOf(d207.optString("module_type"), d207.optString("module_hardver"))
+            .filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { "-" }
 
         _routerState.update { cur ->
             val bandInit = cur.bandUiInitialized
@@ -293,11 +331,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 operatorName = d205.optString("network_operator")
                     .ifEmpty { d133.optString("network_operator") }
                     .ifEmpty { d113.optString("network_operator", "-") },
-                wanIp = d133.optString("wan_ip", "-"),
-                uptimeText = formatUptime(d133.optString("uptime")),
+                wanIp = d133.optString("wan_ip", "-").ifEmpty { "-" },
+                uptimeText = formatUptimeShort(uptimeRaw),
+                runningTimeClock = formatUptimeClock(uptimeRaw),
+                routerSysTime = d205.optString("systime", "-").ifEmpty { "-" },
                 signalLevel = sigLvl,
                 signalLabel = qLabels[sigLvl],
-                networkMode = if (caActive) "LTE+" else d113.optString("network_type_str").ifEmpty { d133.optString("network_type_str", "LTE") },
+                networkMode = if (caActive) "LTE+" else d205.optString("network_type_str")
+                    .ifEmpty { d113.optString("network_type_str") }
+                    .ifEmpty { d133.optString("network_type_str", "LTE") },
                 caActive = caActive,
                 caCombo = d205.optString("CA_COMBINATION", "-").ifEmpty { "-" },
 
@@ -308,21 +350,69 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cqi = d205.optString("CQI").ifEmpty { d133.optString("CQI", "-") },
                 dlMcs = d205.optString("dl_mcs").ifEmpty { d133.optString("dl_mcs", "-") },
                 ulMcs = d205.optString("ul_mcs").ifEmpty { d133.optString("ul_mcs", "-") },
+                maxDlQam = d205.optString("max_dl_qam", "-").ifEmpty { "-" },
+                maxUlQam = d205.optString("max_ul_qam", "-").ifEmpty { "-" },
+                plmn = d205.optString("PLMN", "-").ifEmpty { "-" },
+                fplmn = d205.optString("fplmn_list", "-").ifEmpty { "-" },
+                ecgi = d205.optString("ECGI", "-").ifEmpty { "-" },
                 band = d205.optString("currentband").ifEmpty { d133.optString("currentband", "-") },
                 freq = d205.optString("FREQ").ifEmpty { d133.optString("FREQ", "-") },
-                bandwidth = d205.optString("bandwidth", "-"),
-                pci = d133.optString("PCI", "-"),
-                cellId = d133.optString("CELL_ID", "-"),
-                enodebId = d205.optString("ENODEBID", "-"),
-                tac = d205.optString("tac_4g", "-"),
-                secRsrp = d205.optString("S_RSRP", ""),
-                secSinr = d205.optString("S_SINR", ""),
-                secPci = d205.optString("S_PCI", ""),
+                bandwidth = d205.optString("bandwidth", "-").ifEmpty { "-" },
+                pci = d205.optString("PCI").ifEmpty { d133.optString("PCI", "-") },
+                cellId = d205.optString("CELL_ID").ifEmpty { d133.optString("CELL_ID", "-") },
+                enodebId = d205.optString("ENODEBID", "-").ifEmpty { "-" },
+                tac = d205.optString("tac_4g", "-").ifEmpty { "-" },
+                rank4g = d205.optString("rank_4g", "-").ifEmpty { "-" },
+                bler4g = d205.optString("bler_4g", "-").ifEmpty { "-" },
+                gprsAttached = d205.optString("gprs_attached") == "1",
+                roaming = d113.optString("roam_status") == "1",
+
+                secRsrp = d205.optString("S_RSRP").ifEmpty { d205.optString("ca_rsrp") },
+                secRsrq = d205.optString("S_RSRQ").ifEmpty { d205.optString("ca_rsrq") },
+                secRssi = d205.optString("S_RSSI").ifEmpty { d205.optString("ca_rssi") },
+                secSinr = d205.optString("S_SINR"),
+                secPci = d205.optString("S_PCI").ifEmpty { d205.optString("ca_pci") },
+                secFreq = d205.optString("S_FREQ").ifEmpty { d205.optString("ca_freq") },
+
+                startupFlowDlMb = d205.optString("flow_dl").toFloatOrNull() ?: cur.startupFlowDlMb,
+                startupFlowUlMb = d205.optString("flow_ul").toFloatOrNull() ?: cur.startupFlowUlMb,
+                historicalFlowMb = d205.optString("sysTotalFlow").toFloatOrNull() ?: cur.historicalFlowMb,
 
                 cpuUsage = cpu,
-                freeRamMb = freeRam,
-                freeFlashMb = freeFlash,
-                fwVersion = d207.optString("real_fwversion", "-"),
+                cpuLoadAvg = d207.optString("cpuload", "-").ifEmpty { "-" },
+                memTotalKb = memTotalKb,
+                memFreeKb = memFreeKb,
+                memCacheKb = memCacheKb,
+                memAvailKb = memAvailKb,
+                memUsedPercent = memPct,
+                memStatus = d207.optString("memoryStatus", "OK").ifEmpty { "OK" },
+                tmpfsKb = tmpfsKb,
+                flashTotalKb = flashTotalKb,
+                flashAvailKb = flashAvailKb,
+                flashUsedKb = ubiUsedKb,
+                flashUsedPercent = flashPct,
+                flashStatus = d207.optString("flashStatus", "OK").ifEmpty { "OK" },
+                freeRamMb = freeRamMb,
+                freeFlashMb = freeFlashMb,
+
+                boardModel = d207.optString("board_type").ifEmpty { d207.optString("real_device", "ZLT S50") },
+                fwVersion = d207.optString("real_fwversion").ifEmpty { d207.optString("idu_firmware_version", "-") },
+                hwVersion = d207.optString("hwversion", "-").ifEmpty { "-" },
+                deviceSn = d207.optString("device_sn", "-").ifEmpty { "-" },
+                configVersion = d207.optString("config_version", "-").ifEmpty { "-" },
+                buildDate = d207.optString("build_date", "-").ifEmpty { "-" },
+                systemKernel = d207.optString("system_version", "-").ifEmpty { "-" },
+                eth0FwVersion = d207.optString("eth0_firmware_version", "-").ifEmpty { "-" },
+
+                simSlot = d207.optString("sim_slot", "SIM0").ifEmpty { "SIM0" },
+                imei = d207.optString("module_imei").ifEmpty { d207.optString("device_cmei", "-") },
+                imsi = d207.optString("IMSI", "-").ifEmpty { "-" },
+                iccid = d207.optString("ICCID", "-").ifEmpty { "-" },
+                msisdn = d207.optString("device_msisdn", "-").ifEmpty { "-" },
+                moduleType = modTypeStr,
+                moduleSn = d207.optString("module_sn", "-").ifEmpty { "-" },
+                moduleSoftVer = d207.optString("module_softver", "-").ifEmpty { "-" },
+                cpBaseVersion = d207.optString("cp_base_version", "-").ifEmpty { "-" },
 
                 dlMbps = dlMbps,
                 ulMbps = ulMbps,
@@ -360,11 +450,376 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /* ==================== Network Settings (Wi-Fi, APN, DHCP/DNS, Pools) ==================== */
+
+    fun loadAllNetworkConfigs() {
+        viewModelScope.launch {
+            _configState.update { it.copy(isLoading = true) }
+            try {
+                val curSub24 = _configState.value.sub24
+                val curSub5 = _configState.value.sub5
+
+                coroutineScope {
+                    val jW24 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 2).put("subcmd", curSub24).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jW5 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 211).put("subcmd", curSub5).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jAdv24 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 230).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jAdv5 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 231).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jApnMain = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 213).put("methods", "GET").put("subcmd", 3).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jApnList = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 248).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jDhcp = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 3).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jRes = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 115).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jPool0 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 208).put("subcmd", 0).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jPool1 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 208).put("subcmd", 1).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jPool2 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 208).put("subcmd", 2).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jLeases = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 223).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+
+                    val w24 = jW24.await()
+                    val w5 = jW5.await()
+                    val a24 = jAdv24.await()
+                    val a5 = jAdv5.await()
+                    val apnM = jApnMain.await()
+                    val apnL = jApnList.await()
+                    val dhcp = jDhcp.await()
+                    val resv = jRes.await()
+                    val pools = listOf(
+                        parseDhcpPool(0, "DHCP (Primary)", jPool0.await()),
+                        parseDhcpPool(1, "DHCP 1", jPool1.await()),
+                        parseDhcpPool(2, "DHCP 2", jPool2.await())
+                    ).filterNotNull()
+                    val leases = parseDhcpLeases(jLeases.await())
+                    val reservations = parseReservations(resv)
+
+                    networkConfigsLoaded = true
+                    _configState.update { cur ->
+                        cur.copy(
+                            wifi24Basic = if (w24.optBoolean("success")) parseWifiBasic(curSub24, w24, false) else cur.wifi24Basic,
+                            wifi5Basic = if (w5.optBoolean("success")) parseWifiBasic(curSub5, w5, true) else cur.wifi5Basic,
+                            wifi24Adv = if (a24.optBoolean("success")) parseWifiAdvance(a24, false) else cur.wifi24Adv,
+                            wifi5Adv = if (a5.optBoolean("success")) parseWifiAdvance(a5, true) else cur.wifi5Adv,
+                            apnMain = if (apnM.optBoolean("success")) ApnMainConfig(
+                                natEnabled = apnM.optString("apnNatName") == "1",
+                                mtu = apnM.optString("apnMTU", "1500"),
+                                pdpType = apnM.optString("selectType", "IP")
+                            ) else cur.apnMain,
+                            apnProfiles = if (apnL.optBoolean("success")) parseApnProfiles(apnL) else cur.apnProfiles,
+                            dhcpDns = if (dhcp.optBoolean("success")) DhcpDnsConfig(
+                                lanIp = dhcp.optString("lanIp", "192.168.8.1"),
+                                netMask = dhcp.optString("netMask", "255.255.255.0"),
+                                dhcpServer = dhcp.optString("dhcpServer") == "1",
+                                mainDns = dhcp.optString("main_dns", ""),
+                                viceDns = dhcp.optString("vice_dns", ""),
+                                ipBegin = dhcp.optString("ipBegin", "192.168.8.100"),
+                                ipEnd = dhcp.optString("ipEnd", "192.168.8.200"),
+                                leaseHours = dhcp.optString("expireTime", "24h").replace(Regex("[^0-9]"), "").ifEmpty { "24" }
+                            ) else cur.dhcpDns,
+                            dhcpPools = pools.ifEmpty { cur.dhcpPools },
+                            dhcpLeases = leases,
+                            ipReservations = reservations
+                        )
+                    }
+                }
+            } finally {
+                _configState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    fun selectWifiSub(is5g: Boolean, sub: Int) {
+        viewModelScope.launch {
+            _configState.update {
+                if (is5g) it.copy(sub5 = sub, wifiMsg = "Loading 5G SSID #$sub...")
+                else it.copy(sub24 = sub, wifiMsg = "Loading 2.4G SSID #$sub...")
+            }
+            try {
+                val cmd = if (is5g) 211 else 2
+                val d = sendAuthedCgi { sid ->
+                    JSONObject().put("cmd", cmd).put("subcmd", sub).put("method", "GET").put("language", "EN").put("sessionId", sid)
+                }
+                if (d.optBoolean("success")) {
+                    val parsed = parseWifiBasic(sub, d, is5g)
+                    _configState.update {
+                        if (is5g) it.copy(wifi5Basic = parsed, wifiMsg = "")
+                        else it.copy(wifi24Basic = parsed, wifiMsg = "")
+                    }
+                } else {
+                    _configState.update { it.copy(wifiMsg = "Load failed: ${d.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(wifiMsg = "Error: ${e.message}") }
+            }
+        }
+    }
+
+    fun saveWifiBasic(is5g: Boolean, cfg: WifiBasicConfig) {
+        val cleanSsid = cfg.ssid.trim()
+        if (cleanSsid.isEmpty()) {
+            _configState.update { it.copy(wifiMsg = "SSID cannot be empty.") }
+            return
+        }
+        if (cfg.authType != "0" && cfg.key.length < 8) {
+            _configState.update { it.copy(wifiMsg = "Password must be at least 8 characters.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, wifiMsg = "Applying ${if (is5g) "5G" else "2.4G"} Wi-Fi settings...") }
+            try {
+                val encodedSsid = Base64.encodeToString(cleanSsid.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                val res = sendAuthedCgi { sid ->
+                    JSONObject().apply {
+                        put("wifiOpen", if (cfg.wifiOpen) "1" else "0")
+                        put("broadcast", if (cfg.broadcast) "1" else "0")
+                        put("ssid", encodedSsid)
+                        put("cipherSuite", cfg.cipherSuite.ifEmpty { "2" })
+                        put("key", if (cfg.authType == "0") "" else cfg.key)
+                        put("authenticationType", cfg.authType)
+                        put("method", "POST")
+                        put("cmd", if (is5g) 211 else 2)
+                        put("subcmd", cfg.subcmd)
+                        if (is5g && cfg.subcmd == 0) {
+                            put("wifiSames", if (cfg.wifiSames) "1" else "0")
+                            if (cfg.wifiSames) {
+                                val w24 = _configState.value.wifi24Basic
+                                put("wifiOpen_24", if (w24.wifiOpen) "1" else "0")
+                                put("broadcast_24", if (w24.broadcast) "1" else "0")
+                            }
+                        }
+                        put("language", "EN")
+                        put("sessionId", sid)
+                    }
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update {
+                        if (is5g) it.copy(wifi5Basic = cfg, wifiMsg = "5G Wi-Fi applied! Reconnecting briefly...")
+                        else it.copy(wifi24Basic = cfg, wifiMsg = "2.4G Wi-Fi applied! Reconnecting briefly...")
+                    }
+                    delay(2000)
+                    selectWifiSub(is5g, cfg.subcmd)
+                } else {
+                    _configState.update { it.copy(wifiMsg = "Save failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(wifiMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun saveWifiAdvance(is5g: Boolean, cfg: WifiAdvanceConfig) {
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, wifiMsg = "Applying ${if (is5g) "5G" else "2.4G"} Advance settings...") }
+            try {
+                val res = sendAuthedCgi { sid ->
+                    JSONObject().apply {
+                        put("wifiOpen", cfg.wifiOpen.ifEmpty { "1" })
+                        put("wifiwmm", if (cfg.wmm) "1" else "0")
+                        put("txPower", cfg.txPower)
+                        put("channel", cfg.channel)
+                        put("countryCode", cfg.countryCode.ifEmpty { "LK" })
+                        put("wifiWorkMode", cfg.workMode)
+                        put("bandWidth", cfg.bandwidth)
+                        put("maxNum", cfg.maxNum.ifEmpty { "32" })
+                        put("eliminateNum", cfg.eliminateNum.ifEmpty { "0" })
+                        put("connectNum", cfg.connectNum.ifEmpty { "0" })
+                        if (is5g) put("dfsSwitch", cfg.dfsSwitch.ifEmpty { "1" })
+                        put("method", "POST")
+                        put("cmd", if (is5g) 231 else 230)
+                        put("language", "EN")
+                        put("sessionId", sid)
+                    }
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update {
+                        if (is5g) it.copy(wifi5Adv = cfg, wifiMsg = "5G Advance settings saved!")
+                        else it.copy(wifi24Adv = cfg, wifiMsg = "2.4G Advance settings saved!")
+                    }
+                } else {
+                    _configState.update { it.copy(wifiMsg = "Save failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(wifiMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun saveApnMain(cfg: ApnMainConfig) {
+        val mtu = cfg.mtu.toIntOrNull()
+        val minMtu = if (cfg.pdpType == "IPV6") 1280 else 576
+        if (mtu == null || mtu !in minMtu..1500) {
+            _configState.update { it.copy(apnMsg = "MTU must be between $minMtu and 1500.") }
+            return
+        }
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, apnMsg = "Saving Main APN config...") }
+            try {
+                val res = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("selectType", cfg.pdpType)
+                        .put("apnMTU", mtu.toString())
+                        .put("apnNatName", if (cfg.natEnabled) "1" else "0")
+                        .put("method", "POST")
+                        .put("subcmd", 3)
+                        .put("cmd", 213)
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update { it.copy(apnMain = cfg, apnMsg = "Main APN settings saved!") }
+                } else {
+                    _configState.update { it.copy(apnMsg = "Failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(apnMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun setDefaultApn(index: Int) {
+        val cur = _configState.value.apnProfiles
+        if (index !in cur.indices) return
+        val next = cur.mapIndexed { i, p -> p.copy(defaultFlag = i == index) }
+        postApnProfiles(next, "Switched default APN to \"${cur[index].name}\".")
+    }
+
+    fun addCustomApn(name: String, apnName: String) {
+        val cleanName = name.trim()
+        val cleanApn = apnName.trim()
+        if (cleanName.isEmpty() || cleanApn.isEmpty()) {
+            _configState.update { it.copy(apnMsg = "Enter both Profile Name and APN.") }
+            return
+        }
+        val next = _configState.value.apnProfiles + ApnProfile(false, true, cleanName, cleanApn)
+        postApnProfiles(next, "Added custom APN \"$cleanName\".")
+    }
+
+    fun deleteCustomApn(index: Int) {
+        val cur = _configState.value.apnProfiles
+        if (index !in cur.indices) return
+        val next = cur.filterIndexed { i, _ -> i != index }
+        postApnProfiles(next, "Deleted APN \"${cur[index].name}\".")
+    }
+
+    private fun postApnProfiles(nextList: List<ApnProfile>, successMsg: String) {
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, apnMsg = "Updating APN profiles...") }
+            try {
+                val arr = JSONArray().apply {
+                    nextList.forEach { p ->
+                        put(
+                            JSONObject()
+                                .put("default_flag", if (p.defaultFlag) "1" else "0")
+                                .put("edit_flag", if (p.editFlag) "1" else "0")
+                                .put("name", p.name)
+                                .put("apnName", p.apnName)
+                        )
+                    }
+                }
+                val res = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("method", "POST")
+                        .put("cmd", 248)
+                        .put("apn_list", arr)
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update { it.copy(apnProfiles = nextList, apnMsg = successMsg) }
+                } else {
+                    _configState.update { it.copy(apnMsg = "Update failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(apnMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun resetApnProfiles() {
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, apnMsg = "Resetting APN profiles...") }
+            try {
+                val res = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("method", "POST")
+                        .put("cmd", 248)
+                        .put("apn_reset", "1")
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update { it.copy(apnMsg = "APN profiles reset to default!") }
+                    delay(2000)
+                    loadAllNetworkConfigs()
+                } else {
+                    _configState.update { it.copy(apnMsg = "Reset failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(apnMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun saveDhcpDns(cfg: DhcpDnsConfig) {
+        if (!isValidIpv4(cfg.lanIp) || !isValidIpv4(cfg.netMask)) {
+            _configState.update { it.copy(dhcpMsg = "Enter valid LAN IP and Subnet Mask.") }
+            return
+        }
+        if (!isValidIpv4(cfg.ipBegin) || !isValidIpv4(cfg.ipEnd)) {
+            _configState.update { it.copy(dhcpMsg = "Enter valid Begin and End pool IPs.") }
+            return
+        }
+        if (cfg.mainDns.isNotBlank() && !isValidIpv4(cfg.mainDns)) {
+            _configState.update { it.copy(dhcpMsg = "Primary DNS must be a valid IPv4.") }
+            return
+        }
+        if (cfg.viceDns.isNotBlank() && !isValidIpv4(cfg.viceDns)) {
+            _configState.update { it.copy(dhcpMsg = "Secondary DNS must be a valid IPv4.") }
+            return
+        }
+        val hrs = cfg.leaseHours.toIntOrNull()?.coerceIn(1, 168) ?: 24
+
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, dhcpMsg = "Saving DHCP & DNS settings...") }
+            try {
+                val res = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("lanIp", cfg.lanIp.trim())
+                        .put("netMask", cfg.netMask.trim())
+                        .put("dhcpServer", if (cfg.dhcpServer) "1" else "0")
+                        .put("main_dns", cfg.mainDns.trim())
+                        .put("vice_dns", cfg.viceDns.trim())
+                        .put("ipBegin", cfg.ipBegin.trim())
+                        .put("ipEnd", cfg.ipEnd.trim())
+                        .put("expireTime", "${hrs}h")
+                        .put("method", "POST")
+                        .put("cmd", 3)
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (res.optBoolean("success")) {
+                    _configState.update { it.copy(dhcpDns = cfg.copy(leaseHours = hrs.toString()), dhcpMsg = "DHCP & DNS settings applied!") }
+                } else {
+                    _configState.update { it.copy(dhcpMsg = "Save failed: ${res.optString("message")}") }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(dhcpMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
     /* ==================== Band Lock & Reboot ==================== */
 
-    fun toggleBand4gSwitch(enabled: Boolean) {
-        _routerState.update { it.copy(band4gEnabled = enabled) }
-    }
+    fun toggleBand4gSwitch(enabled: Boolean) = _routerState.update { it.copy(band4gEnabled = enabled) }
 
     fun toggleBandSelection(band: Int) {
         _routerState.update { cur ->
@@ -424,14 +879,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _routerState.update { it.copy(statusText = "Rebooting...", bandActionMsg = "Sending reboot command...") }
             try {
                 sendAuthedCgi { sid ->
-                    JSONObject()
-                        .put("cmd", 6)
-                        .put("rebootType", 1)
-                        .put("method", "POST")
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                    JSONObject().put("cmd", 6).put("rebootType", 1).put("method", "POST").put("language", "EN").put("sessionId", sid)
                 }
-                _routerState.update { it.copy(bandActionMsg = "Reboot sent! Router will restart in ~60–90s.") }
+                _routerState.update { it.copy(bandActionMsg = "Reboot sent! Router will restart in ~60-90s.") }
             } catch (_: Exception) {
                 _routerState.update { it.copy(bandActionMsg = "Reboot triggered (router restarting).") }
             }
@@ -473,29 +923,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _routerState.update { it.copy(clientActionMsg = "Blocking $upperMac on $band...") }
             try {
-                val latest = sendAuthedCgi { sid ->
-                    JSONObject().put("cmd", 278).put("method", "GET").put("subcmd", subcmd).put("language", "EN").put("sessionId", sid)
-                }
+                val latest = sendAuthedCgi { sid -> JSONObject().put("cmd", 278).put("method", "GET").put("subcmd", subcmd).put("language", "EN").put("sessionId", sid) }
                 if (latest.optBoolean("success", false)) macState[subcmd] = parseMacFilter(latest)
 
                 val currentList = macState[subcmd]?.maclist.orEmpty().toMutableList()
                 val cleanRemark = if (remark == "*") "" else remark.trim()
-                if (currentList.none { it.first == upperMac }) {
-                    currentList.add(upperMac to cleanRemark)
-                }
+                if (currentList.none { it.first == upperMac }) currentList.add(upperMac to cleanRemark)
 
                 val macArr = JSONArray().apply {
                     currentList.forEach { (m, r) -> put(JSONObject().put("mac", m).put("remarks", r)) }
                 }
                 val res = sendAuthedCgi { sid ->
                     JSONObject()
-                        .put("method", "POST")
-                        .put("cmd", 278)
-                        .put("subcmd", subcmd)
-                        .put("success", true)
+                        .put("method", "POST").put("cmd", 278).put("subcmd", subcmd).put("success", true)
                         .put("datas", JSONObject().put("macfilter", "deny").put("maclist", macArr))
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                        .put("language", "EN").put("sessionId", sid)
                 }
 
                 if (res.optBoolean("success", false)) {
@@ -520,13 +962,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun unblockDevice(mac: String, subcmd: String) {
         val upperMac = mac.trim().uppercase(Locale.US)
         val band = if (subcmd == "0") "5G" else "2.4G"
-
         viewModelScope.launch {
             _routerState.update { it.copy(clientActionMsg = "Unblocking $upperMac on $band...") }
             try {
-                val latest = sendAuthedCgi { sid ->
-                    JSONObject().put("cmd", 278).put("method", "GET").put("subcmd", subcmd).put("language", "EN").put("sessionId", sid)
-                }
+                val latest = sendAuthedCgi { sid -> JSONObject().put("cmd", 278).put("method", "GET").put("subcmd", subcmd).put("language", "EN").put("sessionId", sid) }
                 if (latest.optBoolean("success", false)) macState[subcmd] = parseMacFilter(latest)
 
                 val nextList = macState[subcmd]?.maclist.orEmpty().filter { it.first != upperMac }
@@ -534,18 +973,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val macArr = JSONArray().apply {
                     nextList.forEach { (m, r) -> put(JSONObject().put("mac", m).put("remarks", r)) }
                 }
-
                 val res = sendAuthedCgi { sid ->
                     JSONObject()
-                        .put("method", "POST")
-                        .put("cmd", 278)
-                        .put("subcmd", subcmd)
-                        .put("success", true)
+                        .put("method", "POST").put("cmd", 278).put("subcmd", subcmd).put("success", true)
                         .put("datas", JSONObject().put("macfilter", nextMode).put("maclist", macArr))
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                        .put("language", "EN").put("sessionId", sid)
                 }
-
                 if (res.optBoolean("success", false)) {
                     macState[subcmd] = MacFilterBandState(nextMode, nextList)
                     _routerState.update {
@@ -570,9 +1003,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun fetchSmsSettings() {
         viewModelScope.launch {
             runCatching {
-                val res = sendAuthedCgi { sid ->
-                    JSONObject().put("cmd", 16).put("method", "GET").put("language", "EN").put("sessionId", sid)
-                }
+                val res = sendAuthedCgi { sid -> JSONObject().put("cmd", 16).put("method", "GET").put("language", "EN").put("sessionId", sid) }
                 if (res.optBoolean("success", false)) {
                     smsSettingsLoaded = true
                     _routerState.update {
@@ -592,28 +1023,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val page = pageOverride ?: if (isOutbox) _routerState.value.smsOutboxPage else _routerState.value.smsInboxPage
             try {
                 val res = sendAuthedCgi { sid ->
-                    JSONObject()
-                        .put("cmd", 12)
-                        .put("page_num", page)
-                        .put("subcmd", if (isOutbox) 1 else 0)
-                        .put("method", "GET")
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                    JSONObject().put("cmd", 12).put("page_num", page).put("subcmd", if (isOutbox) 1 else 0).put("method", "GET").put("language", "EN").put("sessionId", sid)
                 }
                 if (res.optBoolean("success", false)) {
                     val items = parseSmsList(res.optString("sms_list"))
                     val total = res.optString("sms_total").toIntOrNull() ?: 0
                     _routerState.update { cur ->
-                        if (isOutbox) {
-                            cur.copy(smsOutboxPage = page, smsOutboxTotal = total, smsOutbox = items)
-                        } else {
-                            cur.copy(
-                                smsInboxPage = page,
-                                smsInboxTotal = total,
-                                smsUnread = res.optString("sms_unread").toIntOrNull() ?: cur.smsUnread,
-                                smsInbox = items
-                            )
-                        }
+                        if (isOutbox) cur.copy(smsOutboxPage = page, smsOutboxTotal = total, smsOutbox = items)
+                        else cur.copy(
+                            smsInboxPage = page,
+                            smsInboxTotal = total,
+                            smsUnread = res.optString("sms_unread").toIntOrNull() ?: cur.smsUnread,
+                            smsInbox = items
+                        )
                     }
                 }
             } catch (e: Exception) {
@@ -626,9 +1048,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _routerState.update { it.copy(smsActionMsg = if (index == "READ ALL") "Marking all read..." else "Marking read...") }
             try {
-                val res = sendAuthedCgi { sid ->
-                    JSONObject().put("cmd", 12).put("method", "POST").put("index", index).put("language", "EN").put("sessionId", sid)
-                }
+                val res = sendAuthedCgi { sid -> JSONObject().put("cmd", 12).put("method", "POST").put("index", index).put("language", "EN").put("sessionId", sid) }
                 if (res.optBoolean("success", false)) {
                     _routerState.update { it.copy(smsActionMsg = if (index == "READ ALL") "All marked as read." else "Marked as read.") }
                     fetchSmsBox(isOutbox = false)
@@ -644,13 +1064,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _routerState.update { it.copy(smsActionMsg = if (index == "DELETE ALL") "Clearing box..." else "Deleting SMS...") }
             try {
                 val res = sendAuthedCgi { sid ->
-                    JSONObject()
-                        .put("cmd", 14)
-                        .put("method", "POST")
-                        .put("index", index)
-                        .put("subcmd", if (isOutbox) 1 else 0)
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                    JSONObject().put("cmd", 14).put("method", "POST").put("index", index).put("subcmd", if (isOutbox) 1 else 0).put("language", "EN").put("sessionId", sid)
                 }
                 if (res.optBoolean("success", false)) {
                     _routerState.update { it.copy(smsActionMsg = if (index == "DELETE ALL") "Cleared." else "SMS deleted.") }
@@ -673,13 +1087,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val encoded = Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
                 val res = sendAuthedCgi { sid ->
-                    JSONObject()
-                        .put("cmd", 13)
-                        .put("method", "POST")
-                        .put("phoneNo", cleanPhone)
-                        .put("content", encoded)
-                        .put("language", "EN")
-                        .put("sessionId", sid)
+                    JSONObject().put("cmd", 13).put("method", "POST").put("phoneNo", cleanPhone).put("content", encoded).put("language", "EN").put("sessionId", sid)
                 }
                 if (res.optBoolean("success", false)) {
                     _routerState.update { it.copy(smsActionMsg = "SMS sent to $cleanPhone!") }
@@ -738,10 +1146,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             val xrayUp = xray == "running"
             val tunUp = tun2socks == "running"
-
             val (pillText, pillType) = when {
-                xrayUp && (tunUp || !udpOn) ->
-                    "Connected · ${if (runtime != "0" && runtime.isNotEmpty()) runtime else "Active"}" to "live"
+                xrayUp && (tunUp || !udpOn) -> "Connected · ${if (runtime != "0" && runtime.isNotEmpty()) runtime else "Active"}" to "live"
                 xrayUp -> "Xray Running · Tunnel Off" to "neutral"
                 else -> "Stopped" to "err"
             }
@@ -764,9 +1170,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         } catch (_: Exception) {
-            _v2rayState.update {
-                it.copy(isOnline = false, statusPillText = "Port 90 Offline", statusPillType = "err")
-            }
+            _v2rayState.update { it.copy(isOnline = false, statusPillText = "Port 90 Offline", statusPillType = "err") }
         } finally {
             isPollingV2Ray = false
         }
@@ -949,7 +1353,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             appendV2Log("Please enter a Profile Name.", "err")
             return
         }
-
         viewModelScope.launch {
             _v2rayState.update { it.copy(isBusy = true, busyLabel = "Importing...") }
             appendV2Log("Importing profile \"$cleanName\"...", "info")
@@ -971,6 +1374,123 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /* ==================== Parsing Helpers ==================== */
+
+    private fun parseKbInt(str: String): Int =
+        Regex("[\\d]+").find(str)?.value?.toIntOrNull() ?: 0
+
+    private fun isValidIpv4(ip: String): Boolean =
+        Regex("^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$")
+            .matches(ip.trim())
+
+    private fun decodeBase64Utf8(b64: String): String {
+        if (b64.isBlank()) return ""
+        return runCatching {
+            String(Base64.decode(b64.trim(), Base64.DEFAULT), Charsets.UTF_8)
+        }.getOrDefault(b64)
+    }
+
+    private fun formatMac(raw: String): String {
+        val s = raw.trim().uppercase(Locale.US)
+        if (s.isEmpty()) return "-"
+        if (s.contains(":")) return s
+        if (Regex("^[0-9A-F]{12}$").matches(s)) return s.chunked(2).joinToString(":")
+        return s
+    }
+
+    private fun parseWifiBasic(sub: Int, d: JSONObject, is5g: Boolean): WifiBasicConfig = WifiBasicConfig(
+        subcmd = sub,
+        wifiOpen = d.optString("wifiOpen") == "1",
+        broadcast = d.optString("broadcast") == "1",
+        ssid = decodeBase64Utf8(d.optString("ssid")),
+        authType = d.optString("authenticationType", "2").ifEmpty { "2" },
+        cipherSuite = d.optString("cipherSuite", "2").ifEmpty { "2" },
+        key = d.optString("key", ""),
+        wifiSames = d.optString("wifiSames") == "1",
+        activeChannel = (if (is5g) d.optString("wifi5Channel") else d.optString("wifi24Channel")).trim().ifEmpty { "-" },
+        wifiMac = formatMac(d.optString("wifimac"))
+    )
+
+    private fun parseWifiAdvance(d: JSONObject, is5g: Boolean): WifiAdvanceConfig = WifiAdvanceConfig(
+        wifiOpen = d.optString("wifiOpen", "1").ifEmpty { "1" },
+        wmm = d.optString("wifiwmm") == "1",
+        txPower = d.optString("txPower", "100").ifEmpty { "100" },
+        countryCode = d.optString("countryCode", "LK").ifEmpty { "LK" },
+        channel = d.optString("channel", "0").ifEmpty { "0" },
+        workMode = d.optString("wifiWorkMode", if (is5g) "13" else "6"),
+        bandwidth = d.optString("bandWidth", if (is5g) "3" else "0"),
+        maxNum = d.optString("maxNum", "32").ifEmpty { "32" },
+        connectNum = d.optString("connectNum", "0").ifEmpty { "0" },
+        eliminateNum = d.optString("eliminateNum", "0").ifEmpty { "0" },
+        dfsSwitch = d.optString("dfsSwitch", "1").ifEmpty { "1" }
+    )
+
+    private fun parseApnProfiles(d: JSONObject): List<ApnProfile> {
+        val arr = d.optJSONArray("apn_list") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    ApnProfile(
+                        defaultFlag = o.optString("default_flag") == "1",
+                        editFlag = o.optString("edit_flag") == "1",
+                        name = o.optString("name", "-"),
+                        apnName = o.optString("apnName", "")
+                    )
+                )
+            }
+        }
+    }
+
+    private fun parseDhcpPool(subcmd: Int, title: String, d: JSONObject): DhcpPoolInfo? {
+        if (!d.optBoolean("success")) return null
+        return DhcpPoolInfo(
+            subcmd = subcmd,
+            title = title,
+            iface = d.optString("lan_real_iface", "br$subcmd"),
+            enabled = d.optString("lan_dhcp_enable") == "1",
+            lanIp = d.optString("lan_ip", "-"),
+            netmask = d.optString("lan_netmask", "-"),
+            startIp = d.optString("dhcp_start_ip", "-"),
+            endIp = d.optString("dhcp_end_ip", "-"),
+            mac = formatMac(d.optString("lan_mac"))
+        )
+    }
+
+    private fun parseDhcpLeases(d: JSONObject): List<DhcpLeaseEntry> {
+        val arr = d.optJSONArray("dhcp_list_info") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val expSec = o.optString("expires").toLongOrNull() ?: 0L
+                val expStr = if (expSec > 0L) leaseDateFmt.format(Date(expSec * 1000L)) else "-"
+                add(
+                    DhcpLeaseEntry(
+                        hostname = o.optString("hostname", "Unknown").ifEmpty { "Unknown" },
+                        ip = o.optString("ip", "-"),
+                        mac = formatMac(o.optString("mac")),
+                        iface = o.optString("interface", "-"),
+                        expires = expStr
+                    )
+                )
+            }
+        }
+    }
+
+    private fun parseReservations(d: JSONObject): List<IpReservationEntry> {
+        val arr = d.optJSONArray("datas") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    IpReservationEntry(
+                        mac = formatMac(o.optString("mac").ifEmpty { o.optString("macAddr") }),
+                        ip = o.optString("ip").ifEmpty { o.optString("ipAddr", "-") },
+                        note = o.optString("hostname").ifEmpty { o.optString("remarks").ifEmpty { o.optString("name", "-") } }
+                    )
+                )
+            }
+        }
+    }
 
     private fun bandsToHexMask(bands: Set<Int>): String {
         var mask = BigInteger.ZERO
@@ -1006,12 +1526,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         else String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
     }
 
-    private fun formatUptime(secStr: String): String {
+    private fun formatUptimeShort(secStr: String): String {
         val s = secStr.toLongOrNull() ?: return "-"
         val d = s / 86400
         val h = (s % 86400) / 3600
         val m = (s % 3600) / 60
         return if (d > 0) "${d}d ${h}h ${m}m" else "${h}h ${m}m"
+    }
+
+    private fun formatUptimeClock(secStr: String): String {
+        val s = secStr.toLongOrNull() ?: return "-"
+        val d = s / 86400
+        val h = (s % 86400) / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return if (d > 0) String.format(Locale.US, "%dd %02d:%02d:%02d", d, h, m, sec)
+        else String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
     }
 
     private fun parseClientsArray(arr: JSONArray?, band: String, out: MutableList<WifiClient>) {
@@ -1023,7 +1553,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     host = o.optString("user", "Unknown").ifEmpty { "Unknown" },
                     band = band,
                     ip = o.optString("ip", "-"),
-                    mac = o.optString("mac", "-").uppercase(Locale.US),
+                    mac = formatMac(o.optString("mac")),
                     ssid = o.optString("ssid", "-"),
                     rssi = o.optString("rssi", ""),
                     txRate = o.optString("txrate", ""),
@@ -1045,8 +1575,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val list = buildList {
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                val mac = o.optString("mac", "").trim().uppercase(Locale.US)
-                if (mac.isNotEmpty()) add(mac to o.optString("remarks", ""))
+                val mac = formatMac(o.optString("mac"))
+                if (mac != "-") add(mac to o.optString("remarks", ""))
             }
         }
         return MacFilterBandState(mode, list)
@@ -1066,9 +1596,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (listStr.isBlank()) return emptyList()
         val regex = Regex("^(\\S+)\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)\\s*([\\s\\S]*)$")
         return listStr.split(",").filter { it.isNotBlank() }.map { b64 ->
-            val decoded = runCatching {
-                String(Base64.decode(b64.trim(), Base64.DEFAULT), Charsets.UTF_8)
-            }.getOrDefault(b64)
+            val decoded = decodeBase64Utf8(b64)
             val m = regex.find(decoded)
             if (m == null) {
                 SmsMessage("", true, "Unknown", "", decoded)
