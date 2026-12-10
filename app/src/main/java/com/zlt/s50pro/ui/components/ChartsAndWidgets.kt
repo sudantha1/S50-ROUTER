@@ -94,6 +94,64 @@ import com.zlt.s50pro.ui.theme.CyberColors
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+/* ==================== Scrollable Page Header (Fills top gap cleanly beside 3-dots) ==================== */
+
+@Composable
+fun ScrollPageHeader(
+    title: String,
+    subtitle: String,
+    badgeText: String? = null,
+    badgeColor: Color = CyberColors.Primary
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(end = 56.dp, top = 2.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = title,
+                color = CyberColors.TextMain,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.3.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (!badgeText.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(badgeColor.copy(alpha = 0.14f))
+                        .border(1.dp, badgeColor.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.5.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = badgeColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+        Text(
+            text = subtitle,
+            color = CyberColors.TextMuted,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 /* ==================== Floating Telegram-Style 3-Dots Glass Menu ==================== */
 
 @Composable
@@ -106,7 +164,6 @@ fun FloatingGlassMenuOverlay(
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Transparent scrim to dismiss menu when tapping outside
         if (expanded) {
             val scrimInteraction = remember { MutableInteractionSource() }
             Box(
@@ -123,10 +180,9 @@ fun FloatingGlassMenuOverlay(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 8.dp, end = 14.dp),
+                .padding(top = 10.dp, end = 14.dp),
             horizontalAlignment = Alignment.End
         ) {
-            // Stationary Frosted Glass 3-Dots Button
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -134,8 +190,8 @@ fun FloatingGlassMenuOverlay(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                CyberColors.GlassBar.copy(alpha = 0.90f),
-                                Color(0xE210141D)
+                                CyberColors.GlassBar.copy(alpha = 0.92f),
+                                Color(0xE610141D)
                             )
                         )
                     )
@@ -159,18 +215,17 @@ fun FloatingGlassMenuOverlay(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Telegram-Style Glass Popup Card
             AnimatedVisibility(
                 visible = expanded,
-                enter = fadeIn(tween(150)) + scaleIn(
-                    initialScale = 0.9f,
+                enter = fadeIn(tween(140)) + scaleIn(
+                    initialScale = 0.92f,
                     transformOrigin = TransformOrigin(1f, 0f),
-                    animationSpec = tween(160)
+                    animationSpec = tween(150)
                 ),
-                exit = fadeOut(tween(120)) + scaleOut(
-                    targetScale = 0.9f,
+                exit = fadeOut(tween(110)) + scaleOut(
+                    targetScale = 0.92f,
                     transformOrigin = TransformOrigin(1f, 0f),
-                    animationSpec = tween(120)
+                    animationSpec = tween(110)
                 )
             ) {
                 Column(
@@ -181,7 +236,7 @@ fun FloatingGlassMenuOverlay(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     CyberColors.GlassMenu,
-                                    Color(0xF2111622)
+                                    Color(0xF5111622)
                                 )
                             )
                         )
@@ -194,34 +249,19 @@ fun FloatingGlassMenuOverlay(
                         )
                         .padding(vertical = 6.dp)
                 ) {
-                    GlassMenuActionRow(
-                        label = "Refresh",
-                        icon = Icons.Rounded.Refresh,
-                        tint = CyberColors.TextMain
-                    ) {
+                    GlassMenuActionRow("Refresh", Icons.Rounded.Refresh, CyberColors.TextMain) {
                         expanded = false
                         onRefresh()
                     }
-
-                    GlassMenuActionRow(
-                        label = "Settings",
-                        icon = Icons.Rounded.Settings,
-                        tint = CyberColors.TextMain
-                    ) {
+                    GlassMenuActionRow("Settings", Icons.Rounded.Settings, CyberColors.TextMain) {
                         expanded = false
                         onOpenSettings()
                     }
-
                     HorizontalDivider(
                         color = Color.White.copy(alpha = 0.08f),
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
-
-                    GlassMenuActionRow(
-                        label = "Reboot Router",
-                        icon = Icons.Rounded.PowerSettingsNew,
-                        tint = CyberColors.Danger
-                    ) {
+                    GlassMenuActionRow("Reboot Router", Icons.Rounded.PowerSettingsNew, CyberColors.Danger) {
                         expanded = false
                         onOpenReboot()
                     }
@@ -313,17 +353,17 @@ fun TelegramFloatingBottomBar(
 
                 val pillBg by animateColorAsState(
                     targetValue = if (selected) accent.copy(alpha = 0.18f) else Color.Transparent,
-                    animationSpec = tween(160),
+                    animationSpec = tween(140),
                     label = "pillBg"
                 )
                 val pillBorder by animateColorAsState(
                     targetValue = if (selected) accent.copy(alpha = 0.34f) else Color.Transparent,
-                    animationSpec = tween(160),
+                    animationSpec = tween(140),
                     label = "pillBorder"
                 )
                 val fgColor by animateColorAsState(
                     targetValue = if (selected) accent else CyberColors.TextSecondary,
-                    animationSpec = tween(160),
+                    animationSpec = tween(140),
                     label = "fgColor"
                 )
 
@@ -537,7 +577,7 @@ fun CircularRingGauge(
 ) {
     val animProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
         label = "ringGaugeProgress"
     )
 
@@ -682,6 +722,8 @@ fun FilterChipPill(
     }
 }
 
+/* ==================== Non-Truncating Segmented Tab Row ==================== */
+
 @Composable
 fun SegmentedTabRow(
     items: List<Pair<String, ImageVector?>>,
@@ -697,13 +739,15 @@ fun SegmentedTabRow(
         .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(14.dp))
         .padding(4.dp)
 
+    val stackVertical = items.size >= 4
+
     if (scrollable) {
         Row(
             modifier = rowMod.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items.forEachIndexed { idx, (label, icon) ->
-                SegmentItem(label, icon, idx == selectedIndex, accent, Modifier) { onSelect(idx) }
+                SegmentItem(label, icon, idx == selectedIndex, accent, false, Modifier) { onSelect(idx) }
             }
         }
     } else {
@@ -712,7 +756,7 @@ fun SegmentedTabRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items.forEachIndexed { idx, (label, icon) ->
-                SegmentItem(label, icon, idx == selectedIndex, accent, Modifier.weight(1f)) { onSelect(idx) }
+                SegmentItem(label, icon, idx == selectedIndex, accent, stackVertical, Modifier.weight(1f)) { onSelect(idx) }
             }
         }
     }
@@ -724,6 +768,7 @@ private fun SegmentItem(
     icon: ImageVector?,
     selected: Boolean,
     accent: Color,
+    stackVertical: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
@@ -731,29 +776,54 @@ private fun SegmentItem(
     val border = if (selected) accent.copy(alpha = 0.45f) else Color.Transparent
     val fg = if (selected) accent else CyberColors.TextSecondary
 
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(bg)
-            .border(1.dp, border, RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(17.dp))
-            Spacer(modifier = Modifier.width(5.dp))
+    if (stackVertical) {
+        Column(
+            modifier = modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(bg)
+                .border(1.dp, border, RoundedCornerShape(10.dp))
+                .clickable { onClick() }
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(19.dp))
+                Spacer(modifier = Modifier.height(3.dp))
+            }
+            Text(
+                text = label,
+                color = fg,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
         }
-        Text(
-            text = label,
-            color = fg,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
+    } else {
+        Row(
+            modifier = modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(bg)
+                .border(1.dp, border, RoundedCornerShape(10.dp))
+                .clickable { onClick() }
+                .padding(horizontal = 8.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                color = fg,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }
 
@@ -766,7 +836,7 @@ fun AnimatedMetricBar(
 ) {
     val animFrac by animateFloatAsState(
         targetValue = (percent.coerceIn(0, 100) / 100f),
-        animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
         label = "metricBar"
     )
     Box(
