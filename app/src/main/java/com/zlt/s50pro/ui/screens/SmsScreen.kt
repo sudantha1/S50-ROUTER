@@ -58,6 +58,7 @@ import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.data.SmsMessage
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.GradientActionButton
+import com.zlt.s50pro.ui.components.ScrollPageHeader
 import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.cyberInputColors
@@ -89,6 +90,16 @@ fun SmsScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Scrollable Page Header
+        item(key = "page_header") {
+            ScrollPageHeader(
+                title = "SMS",
+                subtitle = "SMSC ${state.smsSmsc} · ${state.smsInboxTotal} Inbox, ${state.smsOutboxTotal} Outbox",
+                badgeText = if (state.smsUnread > 0) "${state.smsUnread} Unread" else null,
+                badgeColor = CyberColors.Primary
+            )
+        }
+
         item(key = "sms_subtabs") {
             SegmentedTabRow(
                 items = listOf(
@@ -109,7 +120,7 @@ fun SmsScreen(
         item(key = "sms_main") {
             CyberCard {
                 SectionHeader(
-                    title = "SMS CENTER",
+                    title = "MESSAGES",
                     icon = Icons.Rounded.Sms,
                     iconTint = CyberColors.Primary,
                     trailing = {
@@ -127,14 +138,6 @@ fun SmsScreen(
                             Text("Reload", color = CyberColors.TextMain, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "SMSC: ${state.smsSmsc} · Unread: ${state.smsUnread}",
-                    color = CyberColors.TextMuted,
-                    fontSize = 12.5.sp
                 )
 
                 if (state.smsActionMsg.isNotEmpty()) {
