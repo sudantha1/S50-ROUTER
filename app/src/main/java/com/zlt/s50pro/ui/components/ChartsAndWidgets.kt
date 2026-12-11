@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.VpnKey
@@ -95,61 +96,104 @@ import com.zlt.s50pro.ui.theme.CyberColors
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/* ==================== Scrollable Page Header ==================== */
+/* ==================== Scrollable Page Header with Telegram-Style Glass Search Button ==================== */
 
 @Composable
 fun ScrollPageHeader(
     title: String,
     subtitle: String,
     badgeText: String? = null,
-    badgeColor: Color = CyberColors.Primary
+    badgeColor: Color = CyberColors.Primary,
+    onSearchClick: (() -> Unit)? = null
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = 56.dp, top = 2.dp, bottom = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(end = 52.dp), // Keeps exact 8dp gap beside stationary top-right 3-dots circle
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(
-                text = title,
-                color = CyberColors.TextMain,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.3.sp,
-                maxLines = 1,
-                softWrap = false
-            )
-            if (!badgeText.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(badgeColor.copy(alpha = 0.14f))
-                        .border(1.dp, badgeColor.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.5.dp)
-                ) {
-                    Text(
-                        text = badgeText,
-                        color = badgeColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = CyberColors.TextMain,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.3.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (!badgeText.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(badgeColor.copy(alpha = 0.14f))
+                            .border(1.dp, badgeColor.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = badgeText,
+                            color = badgeColor,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
+            Text(
+                text = subtitle,
+                color = CyberColors.TextMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(
-            text = subtitle,
-            color = CyberColors.TextMuted,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+
+        if (onSearchClick != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            // Glass circular Search button — matches 3-dots style, scrolls smoothly with page
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                CyberColors.GlassBar.copy(alpha = 0.92f),
+                                Color(0xE610141D)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
+                        ),
+                        shape = CircleShape
+                    )
+                    .clickable { onSearchClick() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Search",
+                    tint = CyberColors.TextMain,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
     }
 }
 
@@ -560,7 +604,7 @@ fun StatusPill(
     }
 }
 
-/* ==================== Draw-Phase Animated Circular Ring Gauge (Zero Recomposition Lag) ==================== */
+/* ==================== Draw-Phase Animated Circular Ring Gauge ==================== */
 
 @Composable
 fun CircularRingGauge(
