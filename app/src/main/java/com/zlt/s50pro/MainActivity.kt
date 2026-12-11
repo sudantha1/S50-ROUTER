@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,7 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.ui.components.FilterChipPill
 import com.zlt.s50pro.ui.components.FloatingGlassMenuOverlay
+import com.zlt.s50pro.ui.components.GlobalSearchOverlay
 import com.zlt.s50pro.ui.components.TelegramFloatingBottomBar
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.screens.DashboardScreen
@@ -77,11 +81,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     val selectedTab by vm.selectedTab.collectAsState()
+    val networkSubTab by vm.networkSubTab.collectAsState()
+    val wifiBandIdx by vm.wifiBandIdx.collectAsState()
+    val deviceSubTab by vm.deviceSubTab.collectAsState()
+    val smsSubTab by vm.smsSubTab.collectAsState()
+    val scrollDirective by vm.scrollDirective.collectAsState()
+
     val routerState by vm.routerState.collectAsState()
     val configState by vm.configState.collectAsState()
     val v2rayState by vm.v2rayState.collectAsState()
 
     var showRebootDialog by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
     var preloadedConfigs by remember { mutableStateOf(false) }
 
     LaunchedEffect(routerState.isConnected) {
@@ -111,14 +122,17 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         }
     }
 
+    val density = LocalDensity.current
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    // When keyboard opens, hide floating bottom bar & shrink bottom inset so active inputs stay cleanly above keyboard
     val screenContentPadding = PaddingValues(
         start = 14.dp,
         end = 14.dp,
-        top = statusBarTop + 12.dp,
-        bottom = navBarBottom + 104.dp
+        top = statusBarTop + 10.dp,
+        bottom = if (isImeVisible) 20.dp else navBarBottom + 104.dp
     )
 
     Box(
@@ -126,76 +140,109 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             .fillMaxSize()
             .background(CyberColors.BgMain)
     ) {
-        when (selectedTab) {
-            AppTab.HOME -> DashboardScreen(
-                state = routerState,
-                configState = configState,
-                bandHexMask = vm.currentBandHexMask(),
-                contentPadding = screenContentPadding,
-                onToggleBand4g = vm::toggleBand4gSwitch,
-                onToggleBand = vm::toggleBandSelection,
-                onSaveBandLock = vm::saveBandLock,
-                onOpenClients = { vm.selectTab(AppTab.NETWORK) },
-                onOpenSms = { vm.selectTab(AppTab.SMS) },
-                onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
-            )
+        // Content container lifts cleanly above the soft keyboard via imePadding()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+        ) {
+            when (selectedTab) {
+                AppTab.HOME -> DashboardScreen(
+                    state = routerState,
+                    configState = configState,
+                    bandHexMask = vm.currentBandHexMask(),
+                    contentPadding = screenContentPadding,
+                    scrollDirective = scrollDirective,
+                    onConsumeScroll = vm::clearScrollDirective,
+                    onOpenSearch = { showSearch = true },
+                    onToggleBand4g = vm::toggleBand4gSwitch,
+                    onToggleBand = vm::toggleBandSelection,
+                    onSaveBandLock = vm::saveBandLock,
+                    onOpenClients = {
+                        vm.setNetworkSubTab(0)
+                        vm.selectTab(AppTab.NETWORK)
+                    },
+                    onOpenSms = { vm.selectTab(AppTab.SMS) },
+                    onOpenDeviceSpecs = { vm.selectTab(AppTab.DEVICE) }
+                )
 
-            AppTab.NETWORK -> NetworkHubScreen(
-                routerState = routerState,
-                configState = configState,
-                contentPadding = screenContentPadding,
-                onReloadConfigs = vm::loadAllNetworkConfigs,
-                onBlockDevice = vm::blockDevice,
-                onUnblockDevice = vm::unblockDevice,
-                onSyncBlacklist = vm::syncBlacklist,
-                onSelectWifiSub = vm::selectWifiSub,
-                onSaveWifiBasic = vm::saveWifiBasic,
-                onSaveWifiAdvance = vm::saveWifiAdvance,
-                onSaveSpeedLimit = vm::saveSpeedLimitRule,
-                onToggleSpeedLimit = vm::toggleSpeedLimitRule,
-                onDeleteSpeedLimit = vm::deleteSpeedLimitRule,
-                onClearAllSpeedLimits = vm::clearAllSpeedLimitRules,
-                onSaveApnMain = vm::saveApnMain,
-                onSetDefaultApn = vm::setDefaultApn,
-                onAddCustomApn = vm::addCustomApn,
-                onDeleteCustomApn = vm::deleteCustomApn,
-                onResetApn = vm::resetApnProfiles,
-                onSaveDhcpDns = vm::saveDhcpDns,
-                onSaveIpReservation = vm::saveIpReservation,
-                onDeleteIpReservation = vm::deleteIpReservation,
-                onDeleteAllIpReservations = vm::deleteAllIpReservations
-            )
+                AppTab.NETWORK -> NetworkHubScreen(
+                    routerState = routerState,
+                    configState = configState,
+                    subTab = networkSubTab,
+                    onSelectSubTab = vm::setNetworkSubTab,
+                    wifiBandIdx = wifiBandIdx,
+                    onSelectWifiBand = vm::setWifiBandIdx,
+                    contentPadding = screenContentPadding,
+                    scrollDirective = scrollDirective,
+                    onConsumeScroll = vm::clearScrollDirective,
+                    onOpenSearch = { showSearch = true },
+                    onReloadConfigs = vm::loadAllNetworkConfigs,
+                    onBlockDevice = vm::blockDevice,
+                    onUnblockDevice = vm::unblockDevice,
+                    onSyncBlacklist = vm::syncBlacklist,
+                    onSelectWifiSub = vm::selectWifiSub,
+                    onSaveWifiBasic = vm::saveWifiBasic,
+                    onSaveWifiAdvance = vm::saveWifiAdvance,
+                    onSaveSpeedLimit = vm::saveSpeedLimitRule,
+                    onToggleSpeedLimit = vm::toggleSpeedLimitRule,
+                    onDeleteSpeedLimit = vm::deleteSpeedLimitRule,
+                    onClearAllSpeedLimits = vm::clearAllSpeedLimitRules,
+                    onSaveApnMain = vm::saveApnMain,
+                    onSetDefaultApn = vm::setDefaultApn,
+                    onAddCustomApn = vm::addCustomApn,
+                    onDeleteCustomApn = vm::deleteCustomApn,
+                    onResetApn = vm::resetApnProfiles,
+                    onSaveDhcpDns = vm::saveDhcpDns,
+                    onSaveIpReservation = vm::saveIpReservation,
+                    onDeleteIpReservation = vm::deleteIpReservation,
+                    onDeleteAllIpReservations = vm::deleteAllIpReservations
+                )
 
-            AppTab.DEVICE -> DeviceWanScreen(
-                state = routerState,
-                contentPadding = screenContentPadding
-            )
+                AppTab.DEVICE -> DeviceWanScreen(
+                    state = routerState,
+                    subTab = deviceSubTab,
+                    onSelectSubTab = vm::setDeviceSubTab,
+                    contentPadding = screenContentPadding,
+                    scrollDirective = scrollDirective,
+                    onConsumeScroll = vm::clearScrollDirective,
+                    onOpenSearch = { showSearch = true }
+                )
 
-            AppTab.SMS -> SmsScreen(
-                state = routerState,
-                contentPadding = screenContentPadding,
-                onFetchBox = vm::fetchSmsBox,
-                onMarkRead = vm::markSmsRead,
-                onDeleteSms = vm::deleteSms,
-                onSendSms = vm::sendSms
-            )
+                AppTab.SMS -> SmsScreen(
+                    state = routerState,
+                    tabIdx = smsSubTab,
+                    onSelectTab = vm::setSmsSubTab,
+                    contentPadding = screenContentPadding,
+                    scrollDirective = scrollDirective,
+                    onConsumeScroll = vm::clearScrollDirective,
+                    onOpenSearch = { showSearch = true },
+                    onFetchBox = vm::fetchSmsBox,
+                    onMarkRead = vm::markSmsRead,
+                    onDeleteSms = vm::deleteSms,
+                    onSendSms = vm::sendSms
+                )
 
-            AppTab.V2RAY -> V2RayScreen(
-                state = v2rayState,
-                contentPadding = screenContentPadding,
-                onServiceAction = vm::runV2RayServiceAction,
-                onPing = vm::runV2RayPing,
-                onCheckIp = vm::fetchV2RayIp,
-                onToggleUdp = vm::toggleV2RayUdp,
-                onToggleAutoStart = vm::toggleV2RayAutoStart,
-                onReloadProfiles = vm::fetchV2RayProfiles,
-                onActivateProfile = vm::activateV2RayProfile,
-                onDeleteProfile = vm::deleteV2RayProfile,
-                onImportLink = vm::importV2RayLink
-            )
+                AppTab.V2RAY -> V2RayScreen(
+                    state = v2rayState,
+                    contentPadding = screenContentPadding,
+                    scrollDirective = scrollDirective,
+                    onConsumeScroll = vm::clearScrollDirective,
+                    onOpenSearch = { showSearch = true },
+                    onServiceAction = vm::runV2RayServiceAction,
+                    onPing = vm::runV2RayPing,
+                    onCheckIp = vm::fetchV2RayIp,
+                    onToggleUdp = vm::toggleV2RayUdp,
+                    onToggleAutoStart = vm::toggleV2RayAutoStart,
+                    onReloadProfiles = vm::fetchV2RayProfiles,
+                    onActivateProfile = vm::activateV2RayProfile,
+                    onDeleteProfile = vm::deleteV2RayProfile,
+                    onImportLink = vm::importV2RayLink
+                )
+            }
         }
 
-        // Subtle status bar fade scrim so scrolled text stays legible below system clock/icons
+        // Subtle status bar fade scrim
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -213,19 +260,41 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
         )
 
         // Stationary Floating 3-Dots Glass Menu
-        FloatingGlassMenuOverlay(
-            onRefresh = { vm.manualRefreshCurrentTab() },
-            onOpenSettings = { vm.openLoginDialog() },
-            onOpenReboot = { showRebootDialog = true }
-        )
+        if (!showSearch) {
+            FloatingGlassMenuOverlay(
+                onRefresh = { vm.manualRefreshCurrentTab() },
+                onOpenSettings = { vm.openLoginDialog() },
+                onOpenReboot = { showRebootDialog = true }
+            )
+        }
 
-        // Floating Curved Telegram-Style Glass Bottom Bar
-        TelegramFloatingBottomBar(
-            selectedTab = selectedTab,
-            unreadSms = routerState.smsUnread,
-            onSelectTab = { vm.selectTab(it) },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+        // Floating Curved Telegram-Style Glass Bottom Bar (auto-hides while typing so keyboard never overlaps fields)
+        if (!isImeVisible && !showSearch) {
+            TelegramFloatingBottomBar(
+                selectedTab = selectedTab,
+                unreadSms = routerState.smsUnread,
+                onSelectTab = { vm.selectTab(it) },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+
+        // Telegram-Style Full-Screen Global Search Overlay (Auto-Keyboard + Direct Deep Mapping)
+        if (showSearch) {
+            GlobalSearchOverlay(
+                routerState = routerState,
+                configState = configState,
+                v2rayState = v2rayState,
+                onDismiss = { showSearch = false },
+                onSelectTarget = { target ->
+                    showSearch = false
+                    when (target.specialAction) {
+                        "OPEN_SETTINGS" -> vm.openLoginDialog()
+                        "OPEN_REBOOT" -> showRebootDialog = true
+                        else -> vm.navigateToTarget(target)
+                    }
+                }
+            )
+        }
 
         // Full-screen Lottie Loading Splash (disposed completely once finished)
         if (showSplash) {
