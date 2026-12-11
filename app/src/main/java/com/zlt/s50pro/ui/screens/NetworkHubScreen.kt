@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -66,8 +67,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -79,10 +82,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zlt.s50pro.data.ApnMainConfig
+import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.BlockedEntry
 import com.zlt.s50pro.data.DhcpDnsConfig
 import com.zlt.s50pro.data.NetworkConfigUiState
 import com.zlt.s50pro.data.RouterUiState
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.data.WifiAdvanceConfig
 import com.zlt.s50pro.data.WifiBasicConfig
 import com.zlt.s50pro.data.WifiClient
@@ -153,7 +158,14 @@ private val PDP_OPTIONS = listOf("IP" to "IPv4", "IPV6" to "IPv6", "IPV4V6" to "
 fun NetworkHubScreen(
     routerState: RouterUiState,
     configState: NetworkConfigUiState,
+    subTab: Int,
+    onSelectSubTab: (Int) -> Unit,
+    wifiBandIdx: Int,
+    onSelectWifiBand: (Int) -> Unit,
     contentPadding: PaddingValues = PaddingValues(14.dp),
+    scrollDirective: ScrollDirective? = null,
+    onConsumeScroll: (Long) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     onReloadConfigs: () -> Unit,
     onBlockDevice: (mac: String, remark: String, subcmd: String) -> Unit,
     onUnblockDevice: (mac: String, subcmd: String) -> Unit,
@@ -175,7 +187,49 @@ fun NetworkHubScreen(
     onDeleteIpReservation: (index: Int) -> Unit,
     onDeleteAllIpReservations: () -> Unit
 ) {
-    var subTab by remember { mutableIntStateOf(0) } // 0=Clients, 1=Wi-Fi, 2=APN/DNS, 3=LAN
+    val listState = rememberLazyListState()
+
+    // Direct deep-link scrolling when selected from Search
+    LaunchedEffect(scrollDirective?.id, subTab) {
+        if (scrollDirective != null && scrollDirective.tab == AppTab.NETWORK) {
+            delay(80)
+            val idx = when (subTab) {
+                0 -> {
+                    val off = if (routerState.clientActionMsg.isNotEmpty()) 1 else 0
+                    when (scrollDirective.sectionKey) {
+                        "connected_clients" -> 2 + off
+                        "blacklist_card" -> 3 + off
+                        else -> 0
+                    }
+                }
+                1 -> {
+                    val off = if (configState.wifiMsg.isNotEmpty()) 1 else 0
+                    when (scrollDirective.sectionKey) {
+                        "wifi_basic" -> 3 + off
+                        "wifi_adv" -> 4 + off
+                        "speed_limit_rules" -> 5 + off
+                        else -> 0
+                    }
+                }
+                2 -> when (scrollDirective.sectionKey) {
+                    "dhcp_dns" -> 2
+                    "ip_reservation_mgr" -> 3
+                    "apn_main" -> 4
+                    "apn_profiles" -> 5
+                    else -> 0
+                }
+                3 -> when (scrollDirective.sectionKey) {
+                    "dhcp_pools" -> 2
+                    "dhcp_leases" -> 3
+                    "ip_reservations_summary" -> 4
+                    else -> 0
+                }
+                else -> 0
+            }
+            listState.animateScrollToItem(idx)
+            onConsumeScroll(scrollDirective.id)
+        }
+    }
 
     // Clients & Blacklist form state
     var bandFilter by remember { mutableStateOf("ALL") }
@@ -185,7 +239,6 @@ fun NetworkHubScreen(
     var pendingBlock by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
     // Wi-Fi form state
-    var wifiBandIdx by remember { mutableIntStateOf(0) }
     val is5g = wifiBandIdx == 1
     val currentBasic = if (is5g) configState.wifi5Basic else configState.wifi24Basic
     val currentAdv = if (is5g) configState.wifi5Adv else configState.wifi24Adv
@@ -245,19 +298,21 @@ fun NetworkHubScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Scrollable Page Header
+        // Scrollable Page Header + Glass Search Button
         item(key = "page_header") {
             ScrollPageHeader(
                 title = "Network",
                 subtitle = "${routerState.clients.size} Connected · Wi-Fi, APN & LAN",
                 badgeText = if (configState.dhcpDns.dhcpServer) "DHCP ON" else "DHCP OFF",
-                badgeColor = if (configState.dhcpDns.dhcpServer) CyberColors.Secondary else CyberColors.TextMuted
+                badgeColor = if (configState.dhcpDns.dhcpServer) CyberColors.Secondary else CyberColors.TextMuted,
+                onSearchClick = onOpenSearch
             )
         }
 
@@ -272,7 +327,7 @@ fun NetworkHubScreen(
                     ),
                     selectedIndex = subTab,
                     accent = CyberColors.Primary,
-                    onSelect = { subTab = it }
+                    onSelect = onSelectSubTab
                 )
                 if (configState.isLoading || configState.isSaving) {
                     LinearProgressIndicator(
@@ -458,7 +513,7 @@ fun NetworkHubScreen(
                         items = listOf("2.4 GHz Radio" to Icons.Rounded.Wifi, "5 GHz Radio" to Icons.Rounded.Wifi),
                         selectedIndex = wifiBandIdx,
                         accent = CyberColors.Primary,
-                        onSelect = { wifiBandIdx = it }
+                        onSelect = onSelectWifiBand
                     )
                 }
 
@@ -589,9 +644,14 @@ fun NetworkHubScreen(
                             icon = Icons.Rounded.Tune,
                             iconTint = CyberColors.Primary,
                             trailing = {
-                                IconButton(onClick = onReloadConfigs, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = CyberColors.TextSecondary, modifier = Modifier.size(21.dp))
-                                }
+                                CompactIconBox(
+                                    icon = Icons.Rounded.Refresh,
+                                    desc = "Reload",
+                                    tint = CyberColors.TextSecondary,
+                                    bg = CyberColors.BgCardElevated,
+                                    enabled = true,
+                                    onClick = onReloadConfigs
+                                )
                             }
                         )
 
@@ -1039,11 +1099,11 @@ fun NetworkHubScreen(
                     }
                 }
 
-                // Card 2: IP Address Reservation (CMD 115 — Add / Edit / Delete / Delete All)
+                // Card 2: IP Address Reservation (CMD 115 — Zero Overlap, Zero Truncation)
                 item(key = "ip_reservation_mgr") {
                     CyberCard(borderColor = CyberColors.Secondary.copy(alpha = 0.28f)) {
                         SectionHeader(
-                            title = "IP ADDRESS RESERVATION (${configState.ipReservations.size})",
+                            title = "IP RESERVATION (${configState.ipReservations.size})",
                             icon = Icons.Rounded.Shield,
                             iconTint = CyberColors.Secondary,
                             trailing = {
@@ -1086,18 +1146,18 @@ fun NetworkHubScreen(
                                 fontSize = 13.sp
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 configState.ipReservations.forEachIndexed { idx, r ->
                                     val isEd = idx == editingResIdx
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(11.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(CyberColors.BgInner)
                                             .border(
                                                 1.dp,
                                                 if (isEd) CyberColors.Primary.copy(alpha = 0.55f) else CyberColors.BorderSubtle,
-                                                RoundedCornerShape(11.dp)
+                                                RoundedCornerShape(12.dp)
                                             )
                                             .padding(12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1113,7 +1173,7 @@ fun NetworkHubScreen(
                                                 maxLines = 1,
                                                 softWrap = false
                                             )
-                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Spacer(modifier = Modifier.height(3.dp))
                                             Text(
                                                 text = r.mac,
                                                 color = CyberColors.TextSecondary,
@@ -1123,38 +1183,35 @@ fun NetworkHubScreen(
                                                 softWrap = false
                                             )
                                         }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            IconButton(
-                                                onClick = {
-                                                    editingResIdx = idx
-                                                    resIp = r.ip
-                                                    resMac = r.mac
-                                                },
-                                                enabled = !configState.isSaving,
-                                                modifier = Modifier
-                                                    .size(34.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(CyberColors.Primary.copy(alpha = 0.14f))
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        // Crisp, non-overlapping action buttons
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            CompactIconBox(
+                                                icon = Icons.Rounded.Edit,
+                                                desc = "Edit",
+                                                tint = CyberColors.Primary,
+                                                bg = CyberColors.Primary.copy(alpha = 0.14f),
+                                                border = CyberColors.Primary.copy(alpha = 0.3f),
+                                                enabled = !configState.isSaving
                                             ) {
-                                                Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = CyberColors.Primary, modifier = Modifier.size(17.dp))
+                                                editingResIdx = idx
+                                                resIp = r.ip
+                                                resMac = r.mac
                                             }
-                                            IconButton(
-                                                onClick = {
-                                                    if (editingResIdx == idx) {
-                                                        editingResIdx = -1
-                                                        resIp = ""
-                                                        resMac = ""
-                                                    }
-                                                    onDeleteIpReservation(idx)
-                                                },
-                                                enabled = !configState.isSaving,
-                                                modifier = Modifier
-                                                    .size(34.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(CyberColors.Danger.copy(alpha = 0.16f))
+                                            CompactIconBox(
+                                                icon = Icons.Rounded.DeleteOutline,
+                                                desc = "Delete",
+                                                tint = CyberColors.Danger,
+                                                bg = CyberColors.Danger.copy(alpha = 0.16f),
+                                                border = CyberColors.Danger.copy(alpha = 0.32f),
+                                                enabled = !configState.isSaving
                                             ) {
-                                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.Danger, modifier = Modifier.size(18.dp))
+                                                if (editingResIdx == idx) {
+                                                    editingResIdx = -1
+                                                    resIp = ""
+                                                    resMac = ""
+                                                }
+                                                onDeleteIpReservation(idx)
                                             }
                                         }
                                     }
@@ -1342,7 +1399,7 @@ fun NetworkHubScreen(
                                             Text(p.apnName.ifBlank { "(Auto)" }, color = CyberColors.Primary, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
                                         }
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             if (p.defaultFlag) {
                                                 SmallStatusBadge("ACTIVE", CyberColors.Secondary)
                                             } else {
@@ -1356,12 +1413,15 @@ fun NetworkHubScreen(
                                                     Text("Set Default", color = CyberColors.Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                 }
                                                 if (p.editFlag) {
-                                                    IconButton(
-                                                        onClick = { onDeleteCustomApn(idx) },
-                                                        enabled = !configState.isSaving,
-                                                        modifier = Modifier.size(34.dp)
+                                                    CompactIconBox(
+                                                        icon = Icons.Rounded.DeleteOutline,
+                                                        desc = "Delete",
+                                                        tint = CyberColors.Danger,
+                                                        bg = CyberColors.Danger.copy(alpha = 0.16f),
+                                                        border = CyberColors.Danger.copy(alpha = 0.32f),
+                                                        enabled = !configState.isSaving
                                                     ) {
-                                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.Danger, modifier = Modifier.size(19.dp))
+                                                        onDeleteCustomApn(idx)
                                                     }
                                                 }
                                             }
@@ -1429,9 +1489,14 @@ fun NetworkHubScreen(
                             icon = Icons.Rounded.Hub,
                             iconTint = CyberColors.Primary,
                             trailing = {
-                                IconButton(onClick = onReloadConfigs, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = CyberColors.TextSecondary, modifier = Modifier.size(21.dp))
-                                }
+                                CompactIconBox(
+                                    icon = Icons.Rounded.Refresh,
+                                    desc = "Reload",
+                                    tint = CyberColors.TextSecondary,
+                                    bg = CyberColors.BgCardElevated,
+                                    enabled = true,
+                                    onClick = onReloadConfigs
+                                )
                             }
                         )
 
@@ -1508,7 +1573,7 @@ fun NetworkHubScreen(
                             icon = Icons.Rounded.Shield,
                             iconTint = CyberColors.Secondary,
                             trailing = {
-                                TextButton(onClick = { subTab = 2 }) {
+                                TextButton(onClick = { onSelectSubTab(2) }) {
                                     Text("Manage", color = CyberColors.Primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -1621,7 +1686,31 @@ fun NetworkHubScreen(
     }
 }
 
-/* ==================== Shared Helpers & 1-Tap Copy Chip ==================== */
+/* ==================== Shared Helpers & Clean Non-Overlapping Icon Box ==================== */
+
+@Composable
+private fun CompactIconBox(
+    icon: ImageVector,
+    desc: String,
+    tint: Color,
+    bg: Color,
+    border: Color = CyberColors.Border,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(19.dp))
+    }
+}
 
 @Composable
 private fun InlineCopyText(
@@ -1714,7 +1803,6 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             .padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        // Top Row: Device Icon, Hostname, Band Badge, Copyable IP & Block Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1768,7 +1856,6 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
 
         HorizontalDivider(color = CyberColors.BorderSubtle)
 
-        // Sub-Row 1: 1-Tap Copyable MAC Address & Signal Strength
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1790,7 +1877,6 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             }
         }
 
-        // Sub-Row 2: Connected SSID & Link Rates
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
