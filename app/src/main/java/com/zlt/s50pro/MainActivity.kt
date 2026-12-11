@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -113,7 +114,6 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    // Unified edge-to-edge padding: every tab starts right at the top with its own scrolling header
     val screenContentPadding = PaddingValues(
         start = 14.dp,
         end = 14.dp,
@@ -151,12 +151,19 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                 onSelectWifiSub = vm::selectWifiSub,
                 onSaveWifiBasic = vm::saveWifiBasic,
                 onSaveWifiAdvance = vm::saveWifiAdvance,
+                onSaveSpeedLimit = vm::saveSpeedLimitRule,
+                onToggleSpeedLimit = vm::toggleSpeedLimitRule,
+                onDeleteSpeedLimit = vm::deleteSpeedLimitRule,
+                onClearAllSpeedLimits = vm::clearAllSpeedLimitRules,
                 onSaveApnMain = vm::saveApnMain,
                 onSetDefaultApn = vm::setDefaultApn,
                 onAddCustomApn = vm::addCustomApn,
                 onDeleteCustomApn = vm::deleteCustomApn,
                 onResetApn = vm::resetApnProfiles,
-                onSaveDhcpDns = vm::saveDhcpDns
+                onSaveDhcpDns = vm::saveDhcpDns,
+                onSaveIpReservation = vm::saveIpReservation,
+                onDeleteIpReservation = vm::deleteIpReservation,
+                onDeleteAllIpReservations = vm::deleteAllIpReservations
             )
 
             AppTab.DEVICE -> DeviceWanScreen(
@@ -188,6 +195,23 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             )
         }
 
+        // Subtle status bar fade scrim so scrolled text stays legible below system clock/icons
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(statusBarTop + 14.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            CyberColors.BgMain.copy(alpha = 0.94f),
+                            CyberColors.BgMain.copy(alpha = 0.65f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
         // Stationary Floating 3-Dots Glass Menu
         FloatingGlassMenuOverlay(
             onRefresh = { vm.manualRefreshCurrentTab() },
@@ -203,7 +227,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
-        // Full-screen Lottie Loading Splash (disposed completely once finished for zero lag)
+        // Full-screen Lottie Loading Splash (disposed completely once finished)
         if (showSplash) {
             RouterLottieSplashOverlay(
                 statusHint = when {
