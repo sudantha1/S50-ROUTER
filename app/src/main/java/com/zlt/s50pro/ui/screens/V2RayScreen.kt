@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
@@ -42,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zlt.s50pro.data.AppTab
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.data.V2RayProfile
 import com.zlt.s50pro.data.V2RayUiState
 import com.zlt.s50pro.ui.components.CyberCard
@@ -67,6 +71,7 @@ import com.zlt.s50pro.ui.components.SparklineChart
 import com.zlt.s50pro.ui.components.StatusPill
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.theme.CyberColors
+import kotlinx.coroutines.delay
 import java.net.URLDecoder
 import java.util.Locale
 
@@ -74,6 +79,9 @@ import java.util.Locale
 fun V2RayScreen(
     state: V2RayUiState,
     contentPadding: PaddingValues = PaddingValues(14.dp),
+    scrollDirective: ScrollDirective? = null,
+    onConsumeScroll: (Long) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     onServiceAction: (action: String, label: String) -> Unit,
     onPing: () -> Unit,
     onCheckIp: () -> Unit,
@@ -84,9 +92,27 @@ fun V2RayScreen(
     onDeleteProfile: (V2RayProfile) -> Unit,
     onImportLink: (name: String, link: String, onSuccess: () -> Unit) -> Unit
 ) {
+    val listState = rememberLazyListState()
     var linkInput by remember { mutableStateOf("") }
     var nameInput by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<V2RayProfile?>(null) }
+
+    LaunchedEffect(scrollDirective?.id) {
+        if (scrollDirective != null && scrollDirective.tab == AppTab.V2RAY) {
+            delay(80)
+            val idx = when (scrollDirective.sectionKey) {
+                "v2_header" -> 1
+                "v2_kpis" -> 2
+                "v2_controls" -> 3
+                "v2_config" -> 4
+                "v2_import" -> 5
+                "v2_profiles" -> 6
+                else -> 0
+            }
+            listState.animateScrollToItem(idx)
+            onConsumeScroll(scrollDirective.id)
+        }
+    }
 
     val xrayUp = state.xray == "running"
     val tunUp = state.tun2socks == "running"
@@ -101,23 +127,23 @@ fun V2RayScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Scrollable Page Header
         item(key = "page_header") {
             ScrollPageHeader(
                 title = "V2Ray",
                 subtitle = "Port 90 · ${state.protocol} ${state.network}",
                 badgeText = if (xrayUp) "ACTIVE" else "STOPPED",
-                badgeColor = if (xrayUp) CyberColors.Secondary else CyberColors.Danger
+                badgeColor = if (xrayUp) CyberColors.Secondary else CyberColors.Danger,
+                onSearchClick = onOpenSearch
             )
         }
 
-        // Status Strip
         item(key = "v2_header") {
             CyberCard(contentPadding = 14.dp) {
                 Row(
@@ -148,7 +174,6 @@ fun V2RayScreen(
             }
         }
 
-        // Row 1: Symmetrical 2x2 KPIs
         item(key = "v2_kpis") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -272,7 +297,6 @@ fun V2RayScreen(
             }
         }
 
-        // Service Controls + Activity Log
         item(key = "v2_controls") {
             CyberCard {
                 SectionHeader("SERVICE CONTROL", Icons.Rounded.Terminal, CyberColors.Primary)
@@ -320,7 +344,6 @@ fun V2RayScreen(
             }
         }
 
-        // Active Configuration & Toggles
         item(key = "v2_config") {
             CyberCard {
                 SectionHeader("CONFIGURATION & TOGGLES", Icons.Rounded.Tune, CyberColors.Primary)
@@ -354,7 +377,6 @@ fun V2RayScreen(
             }
         }
 
-        // Import New Server Link
         item(key = "v2_import") {
             CyberCard {
                 SectionHeader("IMPORT SERVER LINK", Icons.Rounded.Download, CyberColors.Primary)
@@ -416,7 +438,6 @@ fun V2RayScreen(
             }
         }
 
-        // Saved Profiles
         item(key = "v2_profiles") {
             CyberCard {
                 SectionHeader(
