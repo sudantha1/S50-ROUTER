@@ -37,8 +37,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,13 +48,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.NetworkConfigUiState
 import com.zlt.s50pro.data.RouterUiState
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.ui.components.ChartSeries
 import com.zlt.s50pro.ui.components.CircularRingGauge
 import com.zlt.s50pro.ui.components.CyberCard
@@ -66,6 +72,7 @@ import com.zlt.s50pro.ui.components.formatByteRate
 import com.zlt.s50pro.ui.components.formatMbpsAuto
 import com.zlt.s50pro.ui.theme.CyberColors
 import com.zlt.s50pro.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
@@ -74,6 +81,9 @@ fun DashboardScreen(
     configState: NetworkConfigUiState,
     bandHexMask: String,
     contentPadding: PaddingValues = PaddingValues(14.dp),
+    scrollDirective: ScrollDirective? = null,
+    onConsumeScroll: (Long) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     onToggleBand4g: (Boolean) -> Unit,
     onToggleBand: (Int) -> Unit,
     onSaveBandLock: () -> Unit,
@@ -83,6 +93,16 @@ fun DashboardScreen(
 ) {
     var chartTab by remember { mutableIntStateOf(0) }
     val scrollState = rememberScrollState()
+    val sectionOffsets = remember { mutableStateMapOf<String, Int>() }
+
+    LaunchedEffect(scrollDirective?.id) {
+        if (scrollDirective != null && scrollDirective.tab == AppTab.HOME) {
+            delay(80)
+            val targetY = sectionOffsets[scrollDirective.sectionKey] ?: 0
+            scrollState.animateScrollTo((targetY - 24).coerceAtLeast(0))
+            onConsumeScroll(scrollDirective.id)
+        }
+    }
 
     val rssiFloat = state.rssi.toFloatOrNull()
     val rssiProg = rssiFloat?.let { ((it + 110f) / 60f).coerceIn(0.06f, 1f) } ?: 0f
@@ -107,7 +127,6 @@ fun DashboardScreen(
         state.operatorName.replace(Regex("\\s+internet$", RegexOption.IGNORE_CASE), "").trim()
     }
 
-    // Pre-composed verticalScroll Column eliminates first-scroll LazyColumn composition jank
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,12 +135,13 @@ fun DashboardScreen(
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Minimalist Clean Home Header (Matches all other tabs, zero cramped boxes)
+        // 1. Minimalist Clean Home Header + Scrollable Glass Search Button
         ScrollPageHeader(
             title = state.boardModel.uppercase(Locale.US),
             subtitle = "FW ${state.fwVersion} · Up ${state.uptimeText} · PCI ${state.pci}",
             badgeText = if (state.caActive) "LTE+ CA" else state.networkMode,
-            badgeColor = if (state.caActive) CyberColors.Secondary else CyberColors.Primary
+            badgeColor = if (state.caActive) CyberColors.Secondary else CyberColors.Primary,
+            onSearchClick = onOpenSearch
         )
 
         // 2. Live Network Topology Card
@@ -281,7 +301,10 @@ fun DashboardScreen(
         }
 
         // 3. Compact Cellular Spec Sheet
-        CyberCard(contentPadding = 15.dp) {
+        CyberCard(
+            contentPadding = 15.dp,
+            modifier = Modifier.onGloballyPositioned { sectionOffsets["cell_specs"] = it.positionInParent().y.toInt() }
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -326,7 +349,9 @@ fun DashboardScreen(
         }
 
         // 4. 4G LTE SIGNAL — 2x2 Circular Ring Gauges
-        CyberCard {
+        CyberCard(
+            modifier = Modifier.onGloballyPositioned { sectionOffsets["lte_signal_rings"] = it.positionInParent().y.toInt() }
+        ) {
             SectionHeader(
                 title = "4G LTE SIGNAL",
                 icon = Icons.Rounded.SignalCellularAlt,
@@ -394,7 +419,9 @@ fun DashboardScreen(
 
         // 5. Secondary CA Carrier Signal Card
         CyberCard(
-            modifier = Modifier.alpha(if (state.caActive) 1f else 0.65f),
+            modifier = Modifier
+                .alpha(if (state.caActive) 1f else 0.65f)
+                .onGloballyPositioned { sectionOffsets["ca_secondary"] = it.positionInParent().y.toInt() },
             borderColor = if (state.caActive) CyberColors.Secondary.copy(alpha = 0.35f) else CyberColors.Border
         ) {
             SectionHeader(
@@ -440,7 +467,9 @@ fun DashboardScreen(
         }
 
         // 6. DATA LIVE SPEED & USAGE — 2x2 Circular Ring Gauges
-        CyberCard {
+        CyberCard(
+            modifier = Modifier.onGloballyPositioned { sectionOffsets["speed_traffic_rings"] = it.positionInParent().y.toInt() }
+        ) {
             SectionHeader(
                 title = "DATA LIVE SPEED & USAGE",
                 icon = Icons.Rounded.Speed,
@@ -529,7 +558,9 @@ fun DashboardScreen(
         }
 
         // 7. Live Telemetry Graphs
-        CyberCard {
+        CyberCard(
+            modifier = Modifier.onGloballyPositioned { sectionOffsets["live_graphs"] = it.positionInParent().y.toInt() }
+        ) {
             SectionHeader(
                 title = "LIVE TELEMETRY",
                 icon = Icons.Rounded.NetworkCheck,
@@ -590,7 +621,9 @@ fun DashboardScreen(
         }
 
         // 8. 4G Network Band Lock Card
-        CyberCard {
+        CyberCard(
+            modifier = Modifier.onGloballyPositioned { sectionOffsets["band_lock"] = it.positionInParent().y.toInt() }
+        ) {
             SectionHeader(
                 title = "4G NETWORK BAND LOCK",
                 icon = Icons.Rounded.Tune,
