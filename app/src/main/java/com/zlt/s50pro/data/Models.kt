@@ -8,6 +8,20 @@ enum class AppTab(val label: String) {
     V2RAY("V2Ray")
 }
 
+data class NavTarget(
+    val tab: AppTab,
+    val subTab: Int = 0,
+    val wifiBandIdx: Int? = null,
+    val sectionKey: String? = null,
+    val specialAction: String? = null
+)
+
+data class ScrollDirective(
+    val id: Long,
+    val tab: AppTab,
+    val sectionKey: String
+)
+
 data class WifiClient(
     val host: String,
     val band: String,
