@@ -13,10 +13,12 @@ import com.zlt.s50pro.data.DhcpLeaseEntry
 import com.zlt.s50pro.data.DhcpPoolInfo
 import com.zlt.s50pro.data.IpReservationEntry
 import com.zlt.s50pro.data.MacFilterBandState
+import com.zlt.s50pro.data.NavTarget
 import com.zlt.s50pro.data.NetworkConfigUiState
 import com.zlt.s50pro.data.PrefsStore
 import com.zlt.s50pro.data.RouterApi
 import com.zlt.s50pro.data.RouterUiState
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.data.SmsMessage
 import com.zlt.s50pro.data.SpeedLimitRule
 import com.zlt.s50pro.data.V2RayLogEntry
@@ -56,6 +58,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedTab = MutableStateFlow(AppTab.HOME)
     val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
 
+    // Lifted sub-tab & deep-link scroll states for direct Search mapping
+    private val _networkSubTab = MutableStateFlow(0)
+    val networkSubTab: StateFlow<Int> = _networkSubTab.asStateFlow()
+
+    private val _wifiBandIdx = MutableStateFlow(0)
+    val wifiBandIdx: StateFlow<Int> = _wifiBandIdx.asStateFlow()
+
+    private val _deviceSubTab = MutableStateFlow(0)
+    val deviceSubTab: StateFlow<Int> = _deviceSubTab.asStateFlow()
+
+    private val _smsSubTab = MutableStateFlow(0)
+    val smsSubTab: StateFlow<Int> = _smsSubTab.asStateFlow()
+
+    private val _scrollDirective = MutableStateFlow<ScrollDirective?>(null)
+    val scrollDirective: StateFlow<ScrollDirective?> = _scrollDirective.asStateFlow()
+
     private val _routerState = MutableStateFlow(RouterUiState(pollMs = prefs.pollMs))
     val routerState: StateFlow<RouterUiState> = _routerState.asStateFlow()
 
@@ -71,6 +89,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var isPollingV2Ray = false
     private var smsSettingsLoaded = false
     private var networkConfigsLoaded = false
+    private var scrollSeq = 0L
 
     private val macState = mutableMapOf(
         "1" to MacFilterBandState(),
@@ -101,6 +120,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             AppTab.V2RAY -> refreshV2RayAll()
             else -> Unit
+        }
+    }
+
+    fun setNetworkSubTab(idx: Int) {
+        _networkSubTab.value = idx.coerceIn(0, 3)
+    }
+
+    fun setWifiBandIdx(idx: Int) {
+        _wifiBandIdx.value = idx.coerceIn(0, 1)
+    }
+
+    fun setDeviceSubTab(idx: Int) {
+        _deviceSubTab.value = idx.coerceIn(0, 1)
+    }
+
+    fun setSmsSubTab(idx: Int) {
+        val safe = idx.coerceIn(0, 2)
+        _smsSubTab.value = safe
+        if (safe == 0) fetchSmsBox(isOutbox = false)
+        else if (safe == 1) fetchSmsBox(isOutbox = true)
+    }
+
+    fun navigateToTarget(target: NavTarget) {
+        when (target.tab) {
+            AppTab.NETWORK -> {
+                _networkSubTab.value = target.subTab.coerceIn(0, 3)
+                target.wifiBandIdx?.let { _wifiBandIdx.value = it.coerceIn(0, 1) }
+            }
+            AppTab.DEVICE -> {
+                _deviceSubTab.value = target.subTab.coerceIn(0, 1)
+            }
+            AppTab.SMS -> {
+                _smsSubTab.value = target.subTab.coerceIn(0, 2)
+            }
+            else -> Unit
+        }
+        selectTab(target.tab)
+        if (!target.sectionKey.isNullOrBlank()) {
+            scrollSeq += 1
+            _scrollDirective.value = ScrollDirective(
+                id = scrollSeq,
+                tab = target.tab,
+                sectionKey = target.sectionKey
+            )
+        }
+    }
+
+    fun clearScrollDirective(id: Long) {
+        if (_scrollDirective.value?.id == id) {
+            _scrollDirective.value = null
         }
     }
 
@@ -750,7 +819,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                // Apply firewall rules via CMD 20
                 val applyRes = sendAuthedCgi { sid ->
                     JSONObject()
                         .put("cmd", 20)
