@@ -2,6 +2,7 @@ package com.zlt.s50pro.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,9 +25,12 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
@@ -34,6 +38,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewList
@@ -48,9 +53,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +68,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,6 +97,7 @@ import com.zlt.s50pro.ui.components.SelectorDropdownRow
 import com.zlt.s50pro.ui.components.SettingSwitchRow
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.theme.CyberColors
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 private val AUTH_OPTIONS = listOf(
@@ -150,21 +161,30 @@ fun NetworkHubScreen(
     onSelectWifiSub: (is5g: Boolean, sub: Int) -> Unit,
     onSaveWifiBasic: (is5g: Boolean, cfg: WifiBasicConfig) -> Unit,
     onSaveWifiAdvance: (is5g: Boolean, cfg: WifiAdvanceConfig) -> Unit,
+    onSaveSpeedLimit: (ippro: String, ip: String, maxSpeed: String, remark: String, editIndex: Int) -> Unit,
+    onToggleSpeedLimit: (index: Int, enabled: Boolean) -> Unit,
+    onDeleteSpeedLimit: (index: Int) -> Unit,
+    onClearAllSpeedLimits: () -> Unit,
     onSaveApnMain: (ApnMainConfig) -> Unit,
     onSetDefaultApn: (Int) -> Unit,
     onAddCustomApn: (name: String, apnName: String) -> Unit,
     onDeleteCustomApn: (Int) -> Unit,
     onResetApn: () -> Unit,
-    onSaveDhcpDns: (DhcpDnsConfig) -> Unit
+    onSaveDhcpDns: (DhcpDnsConfig) -> Unit,
+    onSaveIpReservation: (ip: String, mac: String, editIndex: Int) -> Unit,
+    onDeleteIpReservation: (index: Int) -> Unit,
+    onDeleteAllIpReservations: () -> Unit
 ) {
     var subTab by remember { mutableIntStateOf(0) } // 0=Clients, 1=Wi-Fi, 2=APN/DNS, 3=LAN
 
+    // Clients & Blacklist form state
     var bandFilter by remember { mutableStateOf("ALL") }
     var manualMac by remember { mutableStateOf("") }
     var manualRemark by remember { mutableStateOf("") }
     var manualSubcmd by remember { mutableStateOf("1") }
     var pendingBlock by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
+    // Wi-Fi form state
     var wifiBandIdx by remember { mutableIntStateOf(0) }
     val is5g = wifiBandIdx == 1
     val currentBasic = if (is5g) configState.wifi5Basic else configState.wifi24Basic
@@ -185,6 +205,15 @@ fun NetworkHubScreen(
     var workMode by remember(currentAdv) { mutableStateOf(currentAdv.workMode) }
     var bandwidth by remember(currentAdv) { mutableStateOf(currentAdv.bandwidth) }
 
+    // Speed Limit Rules form state (CMD 25 / CMD 20)
+    var slProto by remember { mutableStateOf("IPV4") }
+    var slIp by remember { mutableStateOf("") }
+    var slMaxSpeed by remember { mutableStateOf("") }
+    var slRemark by remember { mutableStateOf("") }
+    var editingSlIdx by remember { mutableIntStateOf(-1) }
+    var confirmClearSl by remember { mutableStateOf(false) }
+
+    // APN form state
     var natEnabled by remember(configState.apnMain) { mutableStateOf(configState.apnMain.natEnabled) }
     var mtu by remember(configState.apnMain) { mutableStateOf(configState.apnMain.mtu) }
     var pdpType by remember(configState.apnMain) { mutableStateOf(configState.apnMain.pdpType) }
@@ -192,6 +221,7 @@ fun NetworkHubScreen(
     var newApnVal by remember { mutableStateOf("") }
     var confirmResetApn by remember { mutableStateOf(false) }
 
+    // DHCP & DNS form state
     var lanIp by remember(configState.dhcpDns) { mutableStateOf(configState.dhcpDns.lanIp) }
     var netMask by remember(configState.dhcpDns) { mutableStateOf(configState.dhcpDns.netMask) }
     var dhcpServer by remember(configState.dhcpDns) { mutableStateOf(configState.dhcpDns.dhcpServer) }
@@ -201,6 +231,13 @@ fun NetworkHubScreen(
     var ipEnd by remember(configState.dhcpDns) { mutableStateOf(configState.dhcpDns.ipEnd) }
     var leaseHours by remember(configState.dhcpDns) { mutableStateOf(configState.dhcpDns.leaseHours) }
 
+    // IP Address Reservation form state (CMD 115)
+    var resIp by remember { mutableStateOf("") }
+    var resMac by remember { mutableStateOf("") }
+    var editingResIdx by remember { mutableIntStateOf(-1) }
+    var confirmClearRes by remember { mutableStateOf(false) }
+
+    // LAN pool tab index
     var poolIdx by remember { mutableIntStateOf(0) }
 
     val filteredClients = remember(routerState.clients, bandFilter) {
@@ -214,7 +251,7 @@ fun NetworkHubScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Scrollable Page Header (Fills top space cleanly beside 3-dots menu)
+        // Scrollable Page Header
         item(key = "page_header") {
             ScrollPageHeader(
                 title = "Network",
@@ -251,6 +288,7 @@ fun NetworkHubScreen(
         }
 
         when (subTab) {
+            /* ==================== SUB-TAB 0: CLIENTS & BLACKLIST ==================== */
             0 -> {
                 if (routerState.clientActionMsg.isNotEmpty()) {
                     item(key = "client_msg") {
@@ -406,6 +444,7 @@ fun NetworkHubScreen(
                 }
             }
 
+            /* ==================== SUB-TAB 1: WI-FI MANAGER & SPEED LIMIT RULES ==================== */
             1 -> {
                 if (configState.wifiMsg.isNotEmpty()) {
                     item(key = "wifi_msg") {
@@ -610,9 +649,276 @@ fun NetworkHubScreen(
                         )
                     }
                 }
+
+                // Device Speed Limit Rules Card (CMD 25 + CMD 20)
+                item(key = "speed_limit_rules") {
+                    CyberCard(borderColor = CyberColors.Secondary.copy(alpha = 0.28f)) {
+                        SectionHeader(
+                            title = "SPEED LIMIT RULES (${configState.speedLimitRules.size})",
+                            icon = Icons.Rounded.Speed,
+                            iconTint = CyberColors.Secondary,
+                            trailing = {
+                                if (configState.speedLimitRules.isNotEmpty()) {
+                                    Button(
+                                        onClick = { confirmClearSl = true },
+                                        enabled = !configState.isSaving,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                                        shape = RoundedCornerShape(9.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
+                                    ) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Clear All", color = CyberColors.Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold, softWrap = false)
+                                    }
+                                }
+                            }
+                        )
+
+                        if (configState.speedLimitMsg.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val isErr = configState.speedLimitMsg.contains("error", true) ||
+                                configState.speedLimitMsg.contains("fail", true) ||
+                                configState.speedLimitMsg.contains("valid", true) ||
+                                configState.speedLimitMsg.contains("already", true)
+                            Text(
+                                text = configState.speedLimitMsg,
+                                color = if (isErr) CyberColors.Danger else CyberColors.Secondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (configState.speedLimitRules.isEmpty()) {
+                            Text(
+                                text = "No speed limit rules configured. (125 KB/s = 1 Mbps)",
+                                color = CyberColors.TextMuted,
+                                fontSize = 13.sp
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                configState.speedLimitRules.forEachIndexed { idx, rule ->
+                                    val isEditing = idx == editingSlIdx
+                                    val border = when {
+                                        isEditing -> CyberColors.Primary.copy(alpha = 0.55f)
+                                        rule.enableRule -> CyberColors.Secondary.copy(alpha = 0.35f)
+                                        else -> CyberColors.BorderSubtle
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(CyberColors.BgInner)
+                                            .border(1.dp, border, RoundedCornerShape(12.dp))
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    SmallStatusBadge("#${idx + 1}", CyberColors.TextMuted)
+                                                    SmallStatusBadge(rule.ippro, if (rule.ippro == "IPV6") CyberColors.Secondary else CyberColors.Primary)
+                                                    Text(
+                                                        text = rule.ip,
+                                                        color = CyberColors.Primary,
+                                                        fontSize = 14.sp,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                val mbpsHint = formatSpeedMbpsHint(rule.maxSpeed)
+                                                Text(
+                                                    text = "${rule.maxSpeed} KB/s $mbpsHint" + if (rule.remark.isNotBlank()) " · ${rule.remark.trim()}" else "",
+                                                    color = CyberColors.TextSecondary,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Switch(
+                                                checked = rule.enableRule,
+                                                enabled = !configState.isSaving,
+                                                onCheckedChange = { onToggleSpeedLimit(idx, it) },
+                                                colors = SwitchDefaults.colors(
+                                                    checkedThumbColor = Color.White,
+                                                    checkedTrackColor = CyberColors.Secondary,
+                                                    uncheckedThumbColor = Color.White,
+                                                    uncheckedTrackColor = CyberColors.RingTrack
+                                                )
+                                            )
+                                        }
+
+                                        HorizontalDivider(color = CyberColors.BorderSubtle)
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    editingSlIdx = idx
+                                                    slProto = rule.ippro
+                                                    slIp = rule.ip
+                                                    slMaxSpeed = rule.maxSpeed
+                                                    slRemark = rule.remark.trim()
+                                                },
+                                                enabled = !configState.isSaving,
+                                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp),
+                                                shape = RoundedCornerShape(8.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Primary.copy(alpha = 0.14f))
+                                            ) {
+                                                Icon(Icons.Rounded.Edit, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(15.dp))
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text("Edit", color = CyberColors.Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Button(
+                                                onClick = {
+                                                    if (editingSlIdx == idx) {
+                                                        editingSlIdx = -1
+                                                        slIp = ""
+                                                        slMaxSpeed = ""
+                                                        slRemark = ""
+                                                    }
+                                                    onDeleteSpeedLimit(idx)
+                                                },
+                                                enabled = !configState.isSaving,
+                                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp),
+                                                shape = RoundedCornerShape(8.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
+                                            ) {
+                                                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text("Delete", color = CyberColors.Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = CyberColors.BorderSubtle)
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (editingSlIdx >= 0) "EDIT RULE #${editingSlIdx + 1}" else "ADD SPEED LIMIT RULE",
+                                color = CyberColors.TextMuted,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChipPill("IPv4", slProto == "IPV4", CyberColors.Primary) { slProto = "IPV4" }
+                                FilterChipPill("IPv6", slProto == "IPV6", CyberColors.Secondary) { slProto = "IPV6" }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            OutlinedTextField(
+                                value = slIp,
+                                onValueChange = { slIp = it },
+                                label = { Text("Target IP Address", fontSize = 13.sp) },
+                                placeholder = { Text("e.g. 192.168.8.124", fontSize = 13.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = cyberInputColors()
+                            )
+
+                            val liveMbps = formatSpeedMbpsHint(slMaxSpeed)
+                            OutlinedTextField(
+                                value = slMaxSpeed,
+                                onValueChange = { slMaxSpeed = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Max Speed (KB/s) $liveMbps", fontSize = 13.sp) },
+                                placeholder = { Text("e.g. 500 (≈ 4 Mbps)", fontSize = 13.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = cyberInputColors()
+                            )
+
+                            OutlinedTextField(
+                                value = slRemark,
+                                onValueChange = { if (it.length <= 32) slRemark = it },
+                                label = { Text("Remark (Optional)", fontSize = 13.sp) },
+                                placeholder = { Text("e.g. Guest Phone", fontSize = 13.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = cyberInputColors()
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (editingSlIdx >= 0) {
+                                Button(
+                                    onClick = {
+                                        editingSlIdx = -1
+                                        slProto = "IPV4"
+                                        slIp = ""
+                                        slMaxSpeed = ""
+                                        slRemark = ""
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.height(48.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = null, tint = CyberColors.TextSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Cancel", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            GradientActionButton(
+                                text = if (editingSlIdx >= 0) "Update & Apply Rule" else "Add & Apply Rule",
+                                icon = Icons.Rounded.Check,
+                                colors = listOf(CyberColors.SecondaryDark, CyberColors.Secondary),
+                                enabled = !configState.isSaving,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onSaveSpeedLimit(slProto, slIp, slMaxSpeed, slRemark, editingSlIdx)
+                                    editingSlIdx = -1
+                                    slIp = ""
+                                    slMaxSpeed = ""
+                                    slRemark = ""
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
+            /* ==================== SUB-TAB 2: DHCP/DNS, IP RESERVATION & APN ==================== */
             2 -> {
+                // Card 1: DHCP & Custom DNS (CMD 3)
                 item(key = "dhcp_dns") {
                     CyberCard {
                         SectionHeader(
@@ -733,6 +1039,206 @@ fun NetworkHubScreen(
                     }
                 }
 
+                // Card 2: IP Address Reservation (CMD 115 — Add / Edit / Delete / Delete All)
+                item(key = "ip_reservation_mgr") {
+                    CyberCard(borderColor = CyberColors.Secondary.copy(alpha = 0.28f)) {
+                        SectionHeader(
+                            title = "IP ADDRESS RESERVATION (${configState.ipReservations.size})",
+                            icon = Icons.Rounded.Shield,
+                            iconTint = CyberColors.Secondary,
+                            trailing = {
+                                if (configState.ipReservations.isNotEmpty()) {
+                                    Button(
+                                        onClick = { confirmClearRes = true },
+                                        enabled = !configState.isSaving,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                                        shape = RoundedCornerShape(9.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
+                                    ) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Delete All", color = CyberColors.Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold, softWrap = false)
+                                    }
+                                }
+                            }
+                        )
+
+                        if (configState.resMsg.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val isErr = configState.resMsg.contains("error", true) ||
+                                configState.resMsg.contains("fail", true) ||
+                                configState.resMsg.contains("valid", true) ||
+                                configState.resMsg.contains("already", true)
+                            Text(
+                                text = configState.resMsg,
+                                color = if (isErr) CyberColors.Danger else CyberColors.Secondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (configState.ipReservations.isEmpty()) {
+                            Text(
+                                text = "No static IP reservations configured.",
+                                color = CyberColors.TextMuted,
+                                fontSize = 13.sp
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                configState.ipReservations.forEachIndexed { idx, r ->
+                                    val isEd = idx == editingResIdx
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(CyberColors.BgInner)
+                                            .border(
+                                                1.dp,
+                                                if (isEd) CyberColors.Primary.copy(alpha = 0.55f) else CyberColors.BorderSubtle,
+                                                RoundedCornerShape(11.dp)
+                                            )
+                                            .padding(12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = r.ip,
+                                                color = CyberColors.Primary,
+                                                fontSize = 14.5.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = r.mac,
+                                                color = CyberColors.TextSecondary,
+                                                fontSize = 12.5.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            IconButton(
+                                                onClick = {
+                                                    editingResIdx = idx
+                                                    resIp = r.ip
+                                                    resMac = r.mac
+                                                },
+                                                enabled = !configState.isSaving,
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(CyberColors.Primary.copy(alpha = 0.14f))
+                                            ) {
+                                                Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = CyberColors.Primary, modifier = Modifier.size(17.dp))
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    if (editingResIdx == idx) {
+                                                        editingResIdx = -1
+                                                        resIp = ""
+                                                        resMac = ""
+                                                    }
+                                                    onDeleteIpReservation(idx)
+                                                },
+                                                enabled = !configState.isSaving,
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(CyberColors.Danger.copy(alpha = 0.16f))
+                                            ) {
+                                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = CyberColors.Danger, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = CyberColors.BorderSubtle)
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = if (editingResIdx >= 0) "EDIT RESERVATION #${editingResIdx + 1}" else "ADD STATIC IP RESERVATION",
+                            color = CyberColors.TextMuted,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp
+                        )
+                        Spacer(modifier = Modifier.height(9.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            OutlinedTextField(
+                                value = resIp,
+                                onValueChange = { resIp = it },
+                                label = { Text("IP Address", fontSize = 13.sp) },
+                                placeholder = { Text("e.g. 192.168.8.124", fontSize = 13.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = cyberInputColors()
+                            )
+                            OutlinedTextField(
+                                value = resMac,
+                                onValueChange = { resMac = it },
+                                label = { Text("MAC Address", fontSize = 13.sp) },
+                                placeholder = { Text("e.g. DA:8A:8A:FE:68:24", fontSize = 13.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = cyberInputColors()
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (editingResIdx >= 0) {
+                                Button(
+                                    onClick = {
+                                        editingResIdx = -1
+                                        resIp = ""
+                                        resMac = ""
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.height(48.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = null, tint = CyberColors.TextSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Cancel", color = CyberColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            GradientActionButton(
+                                text = if (editingResIdx >= 0) "Update Reservation" else "Add & Save Reservation",
+                                icon = Icons.Rounded.Check,
+                                colors = listOf(CyberColors.SecondaryDark, CyberColors.Secondary),
+                                enabled = !configState.isSaving,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onSaveIpReservation(resIp, resMac, editingResIdx)
+                                    editingResIdx = -1
+                                    resIp = ""
+                                    resMac = ""
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Card 3: Main APN Config (CMD 213)
                 item(key = "apn_main") {
                     CyberCard {
                         SectionHeader(
@@ -790,6 +1296,7 @@ fun NetworkHubScreen(
                     }
                 }
 
+                // Card 4: APN Profiles List (CMD 248)
                 item(key = "apn_profiles") {
                     CyberCard {
                         SectionHeader(
@@ -913,6 +1420,7 @@ fun NetworkHubScreen(
                 }
             }
 
+            /* ==================== SUB-TAB 3: LAN POOLS & DHCP LEASES ==================== */
             3 -> {
                 item(key = "dhcp_pools") {
                     CyberCard {
@@ -975,15 +1483,16 @@ fun NetworkHubScreen(
                                             .background(CyberColors.BgInner)
                                             .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(11.dp))
                                             .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(lease.hostname, color = CyberColors.TextMain, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                            Text(lease.ip, color = CyberColors.Primary, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            InlineCopyText(lease.ip, CyberColors.Primary)
                                         }
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text(lease.mac, color = CyberColors.TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                                            Text("Exp: ${lease.expires}", color = CyberColors.TextMuted, fontSize = 12.sp)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            InlineCopyText(lease.mac, CyberColors.TextMuted, fontSizeSp = 12f)
+                                            Text("Exp: ${lease.expires}", color = CyberColors.TextMuted, fontSize = 11.5.sp, softWrap = false)
                                         }
                                     }
                                 }
@@ -992,21 +1501,26 @@ fun NetworkHubScreen(
                     }
                 }
 
-                item(key = "ip_reservations") {
+                item(key = "ip_reservations_summary") {
                     CyberCard {
                         SectionHeader(
                             title = "IP RESERVATIONS (${configState.ipReservations.size})",
                             icon = Icons.Rounded.Shield,
-                            iconTint = CyberColors.Secondary
+                            iconTint = CyberColors.Secondary,
+                            trailing = {
+                                TextButton(onClick = { subTab = 2 }) {
+                                    Text("Manage", color = CyberColors.Primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         if (configState.ipReservations.isEmpty()) {
                             Text("No static IP reservations configured.", color = CyberColors.TextMuted, fontSize = 13.5.sp)
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 configState.ipReservations.forEach { r ->
-                                    KeyValueRow("${r.note} (${r.mac})", r.ip, CyberColors.Primary)
+                                    KeyValueRow(r.mac, r.ip, CyberColors.Primary)
                                 }
                             }
                         }
@@ -1061,9 +1575,104 @@ fun NetworkHubScreen(
             }
         )
     }
+
+    if (confirmClearSl) {
+        AlertDialog(
+            onDismissRequest = { confirmClearSl = false },
+            containerColor = CyberColors.BgCard,
+            title = { Text("Clear All Speed Limits?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Remove all ${configState.speedLimitRules.size} speed limit rules and apply changes?", color = CyberColors.TextMain, fontSize = 14.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onClearAllSpeedLimits()
+                        editingSlIdx = -1
+                        confirmClearSl = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
+                ) { Text("Clear All", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearSl = false }) { Text("Cancel", color = CyberColors.TextMuted, fontSize = 14.sp) }
+            }
+        )
+    }
+
+    if (confirmClearRes) {
+        AlertDialog(
+            onDismissRequest = { confirmClearRes = false },
+            containerColor = CyberColors.BgCard,
+            title = { Text("Delete All Reservations?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Delete all ${configState.ipReservations.size} static IP reservations?", color = CyberColors.TextMain, fontSize = 14.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteAllIpReservations()
+                        editingResIdx = -1
+                        confirmClearRes = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.DangerDark)
+                ) { Text("Delete All", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearRes = false }) { Text("Cancel", color = CyberColors.TextMuted, fontSize = 14.sp) }
+            }
+        )
+    }
 }
 
-/* ==================== Shared Helpers ==================== */
+/* ==================== Shared Helpers & 1-Tap Copy Chip ==================== */
+
+@Composable
+private fun InlineCopyText(
+    value: String,
+    textColor: Color,
+    fontSizeSp: Float = 13f
+) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1200)
+            copied = false
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(if (copied) CyberColors.Secondary.copy(alpha = 0.14f) else CyberColors.BgCardElevated.copy(alpha = 0.6f))
+            .border(
+                1.dp,
+                if (copied) CyberColors.Secondary.copy(alpha = 0.45f) else CyberColors.BorderSubtle,
+                RoundedCornerShape(7.dp)
+            )
+            .clickable(enabled = value.isNotBlank() && value != "-") {
+                clipboard.setText(AnnotatedString(value))
+                copied = true
+            }
+            .padding(horizontal = 7.dp, vertical = 3.5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(
+            text = if (copied) "Copied" else value,
+            color = if (copied) CyberColors.Secondary else textColor,
+            fontSize = fontSizeSp.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
+        Icon(
+            imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+            contentDescription = "Copy",
+            tint = if (copied) CyberColors.Secondary else CyberColors.TextMuted,
+            modifier = Modifier.size(13.dp)
+        )
+    }
+}
 
 @Composable
 private fun InfoBanner(text: String, color: Color) {
@@ -1105,7 +1714,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             .padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        // Top Row: Device Icon, Hostname, Band Badge, IP & Block Button
+        // Top Row: Device Icon, Hostname, Band Badge, Copyable IP & Block Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1138,16 +1747,8 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                         )
                         SmallStatusBadge(client.band, bandColor)
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = client.ip,
-                        color = CyberColors.Primary,
-                        fontSize = 13.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    InlineCopyText(value = client.ip, textColor = CyberColors.Primary, fontSizeSp = 12.5f)
                 }
             }
 
@@ -1167,20 +1768,13 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
 
         HorizontalDivider(color = CyberColors.BorderSubtle)
 
-        // Sub-Row 1: MAC Address & Signal Strength (Zero vertical wrapping)
+        // Sub-Row 1: 1-Tap Copyable MAC Address & Signal Strength
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = client.mac,
-                color = CyberColors.TextMuted,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                softWrap = false
-            )
+            InlineCopyText(value = client.mac, textColor = CyberColors.TextSecondary, fontSizeSp = 12f)
             if (client.rssi.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.Wifi, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(15.dp))
@@ -1196,7 +1790,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             }
         }
 
-        // Sub-Row 2: Connected SSID & Link Rates (TX / RX never wrap vertically)
+        // Sub-Row 2: Connected SSID & Link Rates
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1204,8 +1798,8 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
         ) {
             Text(
                 text = client.ssid,
-                color = CyberColors.TextSecondary,
-                fontSize = 11.5.sp,
+                color = CyberColors.TextMuted,
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -1291,4 +1885,12 @@ private fun formatLinkRate(rateStr: String): String {
     val n = rateStr.toFloatOrNull() ?: return "-"
     if (n <= 0f) return "-"
     return if (n >= 1000f) String.format(Locale.US, "%.1fM", n / 1000f) else "${n.toInt()}K"
+}
+
+private fun formatSpeedMbpsHint(kbpsStr: String): String {
+    val kb = kbpsStr.toFloatOrNull() ?: return ""
+    if (kb <= 0f) return ""
+    val mbps = (kb * 8f) / 1000f
+    return if (mbps >= 1f) String.format(Locale.US, "(%.2f Mbps)", mbps)
+    else String.format(Locale.US, "(%.3f Mbps)", mbps)
 }
