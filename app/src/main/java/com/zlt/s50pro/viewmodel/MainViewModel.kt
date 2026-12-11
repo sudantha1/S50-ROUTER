@@ -18,6 +18,7 @@ import com.zlt.s50pro.data.PrefsStore
 import com.zlt.s50pro.data.RouterApi
 import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.data.SmsMessage
+import com.zlt.s50pro.data.SpeedLimitRule
 import com.zlt.s50pro.data.V2RayLogEntry
 import com.zlt.s50pro.data.V2RayProfile
 import com.zlt.s50pro.data.V2RayUiState
@@ -277,7 +278,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }).coerceIn(0, 5)
         val qLabels = listOf("No Signal", "Poor", "Fair", "Good", "Strong", "Excellent")
 
-        // Memory parsing from CMD 207 ("170940 kB, 52144 kB, 36348 kB, 84668 kB")
         val memParts = d207.optString("memory").split(",").map { parseKbInt(it) }
         val memTotalKb = memParts.getOrElse(0) { 0 }
         val memFreeKb = memParts.getOrElse(1) { parseKbInt(d207.optString("memoryFree")) }
@@ -450,7 +450,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /* ==================== Network Settings (Wi-Fi, APN, DHCP/DNS, Pools) ==================== */
+    /* ==================== Network Settings (Wi-Fi, Speed Limit, APN, DHCP/DNS, Reservations) ==================== */
 
     fun loadAllNetworkConfigs() {
         viewModelScope.launch {
@@ -464,6 +464,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val jW5 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 211).put("subcmd", curSub5).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
                     val jAdv24 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 230).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
                     val jAdv5 = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 231).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
+                    val jSpeed = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 25).put("method", "GET").put("getfun", true).put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
                     val jApnMain = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 213).put("methods", "GET").put("subcmd", 3).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
                     val jApnList = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 248).put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
                     val jDhcp = async { runCatching { sendAuthedCgi { sid -> JSONObject().put("cmd", 3).put("methods", "GET").put("method", "GET").put("language", "EN").put("sessionId", sid) } }.getOrDefault(JSONObject()) }
@@ -477,6 +478,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val w5 = jW5.await()
                     val a24 = jAdv24.await()
                     val a5 = jAdv5.await()
+                    val sl = jSpeed.await()
                     val apnM = jApnMain.await()
                     val apnL = jApnList.await()
                     val dhcp = jDhcp.await()
@@ -488,6 +490,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     ).filterNotNull()
                     val leases = parseDhcpLeases(jLeases.await())
                     val reservations = parseReservations(resv)
+                    val speedRules = parseSpeedLimits(sl)
 
                     networkConfigsLoaded = true
                     _configState.update { cur ->
@@ -496,6 +499,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             wifi5Basic = if (w5.optBoolean("success")) parseWifiBasic(curSub5, w5, true) else cur.wifi5Basic,
                             wifi24Adv = if (a24.optBoolean("success")) parseWifiAdvance(a24, false) else cur.wifi24Adv,
                             wifi5Adv = if (a5.optBoolean("success")) parseWifiAdvance(a5, true) else cur.wifi5Adv,
+                            speedLimitRules = if (sl.optBoolean("success")) speedRules else cur.speedLimitRules,
                             apnMain = if (apnM.optBoolean("success")) ApnMainConfig(
                                 natEnabled = apnM.optString("apnNatName") == "1",
                                 mtu = apnM.optString("apnMTU", "1500"),
@@ -514,7 +518,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             ) else cur.dhcpDns,
                             dhcpPools = pools.ifEmpty { cur.dhcpPools },
                             dhcpLeases = leases,
-                            ipReservations = reservations
+                            ipReservations = if (resv.optBoolean("success")) reservations else cur.ipReservations
                         )
                     }
                 }
@@ -644,6 +648,233 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    /* ==================== Speed Limit Rules (CMD 25 / CMD 20) ==================== */
+
+    fun saveSpeedLimitRule(
+        ippro: String,
+        ip: String,
+        maxSpeed: String,
+        remark: String,
+        editIndex: Int = -1
+    ) {
+        val proto = ippro.trim().uppercase(Locale.US).ifEmpty { "IPV4" }
+        val cleanIp = ip.trim()
+        val spd = maxSpeed.trim().toIntOrNull()
+        val cleanRemark = remark.trim()
+
+        if (proto == "IPV4" && !isValidIpv4(cleanIp)) {
+            _configState.update { it.copy(speedLimitMsg = "Enter a valid IPv4 address (e.g. 192.168.8.124).") }
+            return
+        }
+        if (proto == "IPV6" && !isValidIpv6(cleanIp)) {
+            _configState.update { it.copy(speedLimitMsg = "Enter a valid IPv6 address.") }
+            return
+        }
+        if (spd == null || spd < 1) {
+            _configState.update { it.copy(speedLimitMsg = "Enter a valid Max Speed in KB/s (min 1).") }
+            return
+        }
+
+        val cur = _configState.value.speedLimitRules
+        val dup = cur.indexOfFirst { it.ip.equals(cleanIp, ignoreCase = true) }
+        if (dup != -1 && dup != editIndex) {
+            _configState.update { it.copy(speedLimitMsg = "A speed limit rule for $cleanIp already exists.") }
+            return
+        }
+
+        val next = if (editIndex in cur.indices) {
+            val keepEnabled = cur[editIndex].enableRule
+            cur.mapIndexed { i, r ->
+                if (i == editIndex) SpeedLimitRule(cleanIp, spd.toString(), cleanRemark, proto, keepEnabled) else r
+            }
+        } else {
+            cur + SpeedLimitRule(cleanIp, spd.toString(), cleanRemark, proto, true)
+        }
+
+        val msg = if (editIndex in cur.indices) {
+            "Updated & applied speed limit for $cleanIp ($spd KB/s)."
+        } else {
+            "Added & applied speed limit for $cleanIp ($spd KB/s)."
+        }
+        postSpeedLimitRules(next, msg)
+    }
+
+    fun toggleSpeedLimitRule(index: Int, enabled: Boolean) {
+        val cur = _configState.value.speedLimitRules
+        if (index !in cur.indices) return
+        val target = cur[index]
+        val next = cur.mapIndexed { i, r -> if (i == index) r.copy(enableRule = enabled) else r }
+        postSpeedLimitRules(next, "${if (enabled) "Enabled" else "Disabled"} speed limit for ${target.ip}.")
+    }
+
+    fun deleteSpeedLimitRule(index: Int) {
+        val cur = _configState.value.speedLimitRules
+        if (index !in cur.indices) return
+        val target = cur[index]
+        val next = cur.filterIndexed { i, _ -> i != index }
+        postSpeedLimitRules(next, "Deleted speed limit rule for ${target.ip}.")
+    }
+
+    fun clearAllSpeedLimitRules() {
+        postSpeedLimitRules(emptyList(), "Cleared & applied all speed limit rules.")
+    }
+
+    private fun postSpeedLimitRules(nextList: List<SpeedLimitRule>, successMsg: String) {
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, speedLimitMsg = "Saving & applying speed limits...") }
+            try {
+                val arr = JSONArray().apply {
+                    nextList.forEach { r ->
+                        put(
+                            JSONObject()
+                                .put("ip", r.ip)
+                                .put("maxSpeed", r.maxSpeed)
+                                .put("remark", r.remark)
+                                .put("ippro", r.ippro)
+                                .put("enableRule", r.enableRule)
+                        )
+                    }
+                }
+                val saveRes = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("cmd", 25)
+                        .put("method", "POST")
+                        .put("success", true)
+                        .put("datas", arr)
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (!saveRes.optBoolean("success")) {
+                    _configState.update { it.copy(speedLimitMsg = "Save failed: ${saveRes.optString("message")}") }
+                    return@launch
+                }
+
+                // Apply firewall rules via CMD 20
+                val applyRes = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("cmd", 20)
+                        .put("method", "POST")
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (!applyRes.optBoolean("success")) {
+                    _configState.update { it.copy(speedLimitMsg = "Apply failed: ${applyRes.optString("message")}") }
+                    return@launch
+                }
+
+                _configState.update { it.copy(speedLimitRules = nextList, speedLimitMsg = successMsg) }
+                delay(450)
+                val fresh = runCatching {
+                    sendAuthedCgi { sid ->
+                        JSONObject().put("cmd", 25).put("method", "GET").put("getfun", true).put("language", "EN").put("sessionId", sid)
+                    }
+                }.getOrNull()
+                if (fresh != null && fresh.optBoolean("success")) {
+                    _configState.update { it.copy(speedLimitRules = parseSpeedLimits(fresh)) }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(speedLimitMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    /* ==================== IP Address Reservation (CMD 115) ==================== */
+
+    fun saveIpReservation(ip: String, mac: String, editIndex: Int = -1) {
+        val cleanIp = ip.trim()
+        val cleanMac = normalizeMac(mac)
+
+        if (!isValidIpv4(cleanIp)) {
+            _configState.update { it.copy(resMsg = "Enter a valid IPv4 address (e.g. 192.168.8.124).") }
+            return
+        }
+        if (!isValidMac(cleanMac)) {
+            _configState.update { it.copy(resMsg = "Enter a valid MAC address (XX:XX:XX:XX:XX:XX).") }
+            return
+        }
+
+        val cur = _configState.value.ipReservations
+        val dupIp = cur.indexOfFirst { it.ip == cleanIp }
+        if (dupIp != -1 && dupIp != editIndex) {
+            _configState.update { it.copy(resMsg = "IP $cleanIp is already reserved.") }
+            return
+        }
+        val dupMac = cur.indexOfFirst { it.mac.equals(cleanMac, ignoreCase = true) }
+        if (dupMac != -1 && dupMac != editIndex) {
+            _configState.update { it.copy(resMsg = "MAC $cleanMac is already reserved.") }
+            return
+        }
+
+        val next = if (editIndex in cur.indices) {
+            cur.mapIndexed { i, item -> if (i == editIndex) IpReservationEntry(cleanMac, cleanIp) else item }
+        } else {
+            cur + IpReservationEntry(cleanMac, cleanIp)
+        }
+        val msg = if (editIndex in cur.indices) {
+            "Updated reservation: $cleanIp ↔ $cleanMac"
+        } else {
+            "Added reservation: $cleanIp ↔ $cleanMac"
+        }
+        postIpReservations(next, msg)
+    }
+
+    fun deleteIpReservation(index: Int) {
+        val cur = _configState.value.ipReservations
+        if (index !in cur.indices) return
+        val target = cur[index]
+        val next = cur.filterIndexed { i, _ -> i != index }
+        postIpReservations(next, "Deleted reservation ${target.ip} (${target.mac}).")
+    }
+
+    fun deleteAllIpReservations() {
+        postIpReservations(emptyList(), "Deleted all static IP reservations.")
+    }
+
+    private fun postIpReservations(nextList: List<IpReservationEntry>, successMsg: String) {
+        viewModelScope.launch {
+            _configState.update { it.copy(isSaving = true, resMsg = "Saving IP reservations...") }
+            try {
+                val arr = JSONArray().apply {
+                    nextList.forEach { r ->
+                        put(JSONObject().put("ip", r.ip).put("mac", r.mac))
+                    }
+                }
+                val res = sendAuthedCgi { sid ->
+                    JSONObject()
+                        .put("datas", arr)
+                        .put("method", "POST")
+                        .put("success", true)
+                        .put("cmd", 115)
+                        .put("language", "EN")
+                        .put("sessionId", sid)
+                }
+                if (!res.optBoolean("success")) {
+                    _configState.update { it.copy(resMsg = "Save failed: ${res.optString("message")}") }
+                    return@launch
+                }
+
+                _configState.update { it.copy(ipReservations = nextList, resMsg = successMsg) }
+                delay(400)
+                val fresh = runCatching {
+                    sendAuthedCgi { sid ->
+                        JSONObject().put("cmd", 115).put("method", "GET").put("language", "EN").put("sessionId", sid)
+                    }
+                }.getOrNull()
+                if (fresh != null && fresh.optBoolean("success")) {
+                    _configState.update { it.copy(ipReservations = parseReservations(fresh)) }
+                }
+            } catch (e: Exception) {
+                _configState.update { it.copy(resMsg = "Error: ${e.message}") }
+            } finally {
+                _configState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    /* ==================== APN & DHCP/DNS ==================== */
 
     fun saveApnMain(cfg: ApnMainConfig) {
         val mtu = cfg.mtu.toIntOrNull()
@@ -913,9 +1144,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun blockDevice(mac: String, remark: String, subcmd: String) {
-        val upperMac = mac.trim().uppercase(Locale.US)
+        val upperMac = normalizeMac(mac)
         val band = if (subcmd == "0") "5G" else "2.4G"
-        if (!Regex("^([0-9A-F]{2}:){5}[0-9A-F]{2}$").matches(upperMac)) {
+        if (!isValidMac(upperMac)) {
             _routerState.update { it.copy(clientActionMsg = "Invalid MAC format (XX:XX:XX:XX:XX:XX)") }
             return
         }
@@ -960,7 +1191,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun unblockDevice(mac: String, subcmd: String) {
-        val upperMac = mac.trim().uppercase(Locale.US)
+        val upperMac = normalizeMac(mac)
         val band = if (subcmd == "0") "5G" else "2.4G"
         viewModelScope.launch {
             _routerState.update { it.copy(clientActionMsg = "Unblocking $upperMac on $band...") }
@@ -1373,7 +1604,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /* ==================== Parsing Helpers ==================== */
+    /* ==================== Parsing & Validation Helpers ==================== */
 
     private fun parseKbInt(str: String): Int =
         Regex("[\\d]+").find(str)?.value?.toIntOrNull() ?: 0
@@ -1381,6 +1612,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun isValidIpv4(ip: String): Boolean =
         Regex("^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$")
             .matches(ip.trim())
+
+    private fun isValidIpv6(ip: String): Boolean {
+        val s = ip.trim()
+        return s.contains(":") && Regex("^[0-9a-fA-F:]+$").matches(s)
+    }
+
+    private fun normalizeMac(raw: String): String {
+        val s = raw.trim().uppercase(Locale.US).replace("-", ":")
+        if (Regex("^[0-9A-F]{12}$").matches(s)) return s.chunked(2).joinToString(":")
+        return s
+    }
+
+    private fun isValidMac(mac: String): Boolean =
+        Regex("^([0-9A-F]{2}:){5}[0-9A-F]{2}$").matches(mac)
 
     private fun decodeBase64Utf8(b64: String): String {
         if (b64.isBlank()) return ""
@@ -1390,11 +1635,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun formatMac(raw: String): String {
-        val s = raw.trim().uppercase(Locale.US)
-        if (s.isEmpty()) return "-"
-        if (s.contains(":")) return s
-        if (Regex("^[0-9A-F]{12}$").matches(s)) return s.chunked(2).joinToString(":")
-        return s
+        val s = normalizeMac(raw)
+        return s.ifEmpty { "-" }
     }
 
     private fun parseWifiBasic(sub: Int, d: JSONObject, is5g: Boolean): WifiBasicConfig = WifiBasicConfig(
@@ -1481,11 +1723,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return buildList {
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
+                val mac = formatMac(o.optString("mac").ifEmpty { o.optString("macAddr") })
+                val ip = o.optString("ip").ifEmpty { o.optString("ipAddr") }.trim()
+                if (ip.isNotEmpty() && mac != "-") {
+                    add(
+                        IpReservationEntry(
+                            mac = mac,
+                            ip = ip,
+                            note = o.optString("hostname").ifEmpty { o.optString("remarks").ifEmpty { o.optString("name", "") } }
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun parseSpeedLimits(d: JSONObject): List<SpeedLimitRule> {
+        val arr = d.optJSONArray("datas") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val ip = o.optString("ip").trim()
+                if (ip.isEmpty()) continue
+                val enRaw = o.opt("enableRule")
+                val enabled = when (enRaw) {
+                    is Boolean -> enRaw
+                    is String -> enRaw.equals("true", true) || enRaw == "1"
+                    is Number -> enRaw.toInt() != 0
+                    else -> true
+                }
                 add(
-                    IpReservationEntry(
-                        mac = formatMac(o.optString("mac").ifEmpty { o.optString("macAddr") }),
-                        ip = o.optString("ip").ifEmpty { o.optString("ipAddr", "-") },
-                        note = o.optString("hostname").ifEmpty { o.optString("remarks").ifEmpty { o.optString("name", "-") } }
+                    SpeedLimitRule(
+                        ip = ip,
+                        maxSpeed = o.optString("maxSpeed", "0").trim(),
+                        remark = o.optString("remark", ""),
+                        ippro = o.optString("ippro", "IPV4").uppercase(Locale.US),
+                        enableRule = enabled
                     )
                 )
             }
