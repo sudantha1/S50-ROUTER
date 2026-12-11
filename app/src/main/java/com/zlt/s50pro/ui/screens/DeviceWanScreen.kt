@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
@@ -26,10 +27,7 @@ import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.RouterUiState
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.ui.components.AnimatedMetricBar
 import com.zlt.s50pro.ui.components.CircularRingGauge
 import com.zlt.s50pro.ui.components.CopyableKeyValueRow
@@ -50,14 +50,44 @@ import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.SignalBarsIndicator
 import com.zlt.s50pro.ui.components.SparklineChart
 import com.zlt.s50pro.ui.theme.CyberColors
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
 fun DeviceWanScreen(
     state: RouterUiState,
-    contentPadding: PaddingValues = PaddingValues(14.dp)
+    subTab: Int,
+    onSelectSubTab: (Int) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
+    scrollDirective: ScrollDirective? = null,
+    onConsumeScroll: (Long) -> Unit = {},
+    onOpenSearch: () -> Unit = {}
 ) {
-    var subTab by remember { mutableIntStateOf(0) } // 0 = Device Info, 1 = WAN & CA
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(scrollDirective?.id, subTab) {
+        if (scrollDirective != null && scrollDirective.tab == AppTab.DEVICE) {
+            delay(80)
+            val idx = if (subTab == 0) {
+                when (scrollDirective.sectionKey) {
+                    "dev_uptime" -> 2
+                    "hw_rings" -> 3
+                    "device_version" -> 4
+                    "modem_sim" -> 5
+                    else -> 0
+                }
+            } else {
+                when (scrollDirective.sectionKey) {
+                    "wan_params" -> 2
+                    "ca_status" -> 3
+                    "business_traffic" -> 4
+                    else -> 0
+                }
+            }
+            listState.animateScrollToItem(idx)
+            onConsumeScroll(scrollDirective.id)
+        }
+    }
 
     val cpuPct = (state.cpuUsage ?: 0f).coerceIn(0f, 100f)
     val cpuColor = if (cpuPct >= 80f) CyberColors.Danger else CyberColors.Primary
@@ -65,19 +95,20 @@ fun DeviceWanScreen(
     val flashColor = if (state.flashUsedPercent >= 88) CyberColors.Danger else CyberColors.Primary
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Scrollable Page Header (Fills top space cleanly beside 3-dots menu)
         item(key = "page_header") {
             ScrollPageHeader(
                 title = "Device",
                 subtitle = "${state.boardModel} · FW ${state.fwVersion}",
                 badgeText = state.simSlot,
-                badgeColor = CyberColors.Secondary
+                badgeColor = CyberColors.Secondary,
+                onSearchClick = onOpenSearch
             )
         }
 
@@ -89,7 +120,7 @@ fun DeviceWanScreen(
                 ),
                 selectedIndex = subTab,
                 accent = CyberColors.Primary,
-                onSelect = { subTab = it }
+                onSelect = onSelectSubTab
             )
         }
 
