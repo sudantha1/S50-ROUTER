@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -94,7 +95,7 @@ import com.zlt.s50pro.ui.theme.CyberColors
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/* ==================== Scrollable Page Header (Fills top gap cleanly beside 3-dots) ==================== */
+/* ==================== Scrollable Page Header ==================== */
 
 @Composable
 fun ScrollPageHeader(
@@ -559,7 +560,7 @@ fun StatusPill(
     }
 }
 
-/* ==================== Animated Circular Ring Gauge ==================== */
+/* ==================== Draw-Phase Animated Circular Ring Gauge (Zero Recomposition Lag) ==================== */
 
 @Composable
 fun CircularRingGauge(
@@ -575,9 +576,9 @@ fun CircularRingGauge(
     ringSize: Dp = 114.dp,
     strokeWidth: Dp = 8.dp
 ) {
-    val animProgress by animateFloatAsState(
+    val animProgressState = animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
         label = "ringGaugeProgress"
     )
 
@@ -607,6 +608,7 @@ fun CircularRingGauge(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.size(ringSize)) {
+                val p = animProgressState.value
                 val strokePx = strokeWidth.toPx()
                 val pad = strokePx / 2f + 2.dp.toPx()
                 val arcSize = Size(size.width - pad * 2f, size.height - pad * 2f)
@@ -622,7 +624,7 @@ fun CircularRingGauge(
                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                 )
 
-                val sweep = (animProgress * 360f).coerceAtLeast(if (animProgress > 0f) 4f else 0f)
+                val sweep = (p * 360f).coerceAtLeast(if (p > 0f) 4f else 0f)
                 if (sweep > 0f) {
                     drawArc(
                         color = ringColor.copy(alpha = 0.18f),
@@ -834,25 +836,30 @@ fun AnimatedMetricBar(
     colorEnd: Color,
     modifier: Modifier = Modifier
 ) {
-    val animFrac by animateFloatAsState(
+    val animFracState = animateFloatAsState(
         targetValue = (percent.coerceIn(0, 100) / 100f),
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
         label = "metricBar"
     )
-    Box(
+    Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(9.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(CyberColors.RingTrack)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animFrac.coerceAtLeast(0.01f))
-                .height(9.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Brush.horizontalGradient(listOf(colorStart, colorEnd)))
+        val r = size.height / 2f
+        drawRoundRect(
+            color = CyberColors.RingTrack,
+            cornerRadius = CornerRadius(r, r)
         )
+        val fillW = (size.width * animFracState.value).coerceIn(size.height, size.width)
+        if (animFracState.value > 0f) {
+            drawRoundRect(
+                brush = Brush.horizontalGradient(listOf(colorStart, colorEnd)),
+                size = Size(fillW, size.height),
+                cornerRadius = CornerRadius(r, r)
+            )
+        }
     }
 }
 
@@ -1164,7 +1171,7 @@ fun formatByteRate(mbps: Float): String {
     }
 }
 
-/* ==================== Sparkline & Multi-Series Area Charts ==================== */
+/* ==================== Zero-Allocation Sparkline & Area Charts ==================== */
 
 @Composable
 fun SparklineChart(
@@ -1175,6 +1182,9 @@ fun SparklineChart(
     modifier: Modifier = Modifier,
     maxPoints: Int = 60
 ) {
+    val linePath = remember { Path() }
+    val fillPath = remember { Path() }
+
     Canvas(modifier = modifier) {
         if (data.size < 2) return@Canvas
         val w = size.width
@@ -1182,30 +1192,29 @@ fun SparklineChart(
         val padTop = 4.dp.toPx()
         val usableH = (h - padTop).coerceAtLeast(1f)
         val range = (maxVal - minVal).takeIf { it > 0f } ?: 1f
+        val denom = (maxPoints - 1).coerceAtLeast(1).toFloat()
 
-        val pts = data.mapIndexed { i, v ->
-            val x = (i.toFloat() / (maxPoints - 1).coerceAtLeast(1)) * w
-            val clamped = v.coerceIn(minVal, maxVal)
-            val y = padTop + (1f - (clamped - minVal) / range) * usableH
-            Offset(x, y)
+        linePath.reset()
+        fillPath.reset()
+
+        var prevX = 0f
+        var prevY = padTop + (1f - (data[0].coerceIn(minVal, maxVal) - minVal) / range) * usableH
+        val firstX = prevX
+        linePath.moveTo(prevX, prevY)
+
+        for (i in 1 until data.size) {
+            val currX = (i / denom) * w
+            val currY = padTop + (1f - (data[i].coerceIn(minVal, maxVal) - minVal) / range) * usableH
+            val midX = (prevX + currX) * 0.5f
+            linePath.cubicTo(midX, prevY, midX, currY, currX, currY)
+            prevX = currX
+            prevY = currY
         }
 
-        val linePath = Path().apply {
-            moveTo(pts.first().x, pts.first().y)
-            for (i in 1 until pts.size) {
-                val prev = pts[i - 1]
-                val curr = pts[i]
-                val midX = (prev.x + curr.x) / 2f
-                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
-            }
-        }
-
-        val fillPath = Path().apply {
-            addPath(linePath)
-            lineTo(pts.last().x, h)
-            lineTo(pts.first().x, h)
-            close()
-        }
+        fillPath.addPath(linePath)
+        fillPath.lineTo(prevX, h)
+        fillPath.lineTo(firstX, h)
+        fillPath.close()
 
         drawPath(
             path = fillPath,
@@ -1240,6 +1249,8 @@ fun MultiAreaChart(
     modifier: Modifier = Modifier,
     maxPoints: Int = 60
 ) {
+    val linePath = remember { Path() }
+    val fillPath = remember { Path() }
     val axisPaint = remember {
         Paint().apply {
             isAntiAlias = true
@@ -1262,6 +1273,7 @@ fun MultiAreaChart(
         val padB = 22.dp.toPx()
         val plotW = (size.width - padL - padR).coerceAtLeast(1f)
         val plotH = (size.height - padT - padB).coerceAtLeast(1f)
+        val denom = (maxPoints - 1).coerceAtLeast(1).toFloat()
 
         axisPaint.textSize = 10.5.sp.toPx()
         timePaint.textSize = 10.5.sp.toPx()
@@ -1292,7 +1304,7 @@ fun MultiAreaChart(
                 else -> listOf(0, timeLabels.size / 2, timeLabels.lastIndex)
             }
             idxs.forEach { idx ->
-                val x = (padL + (idx.toFloat() / (maxPoints - 1).coerceAtLeast(1)) * plotW)
+                val x = (padL + (idx / denom) * plotW)
                     .coerceIn(padL + 20.dp.toPx(), size.width - 26.dp.toPx())
                 drawContext.canvas.nativeCanvas.drawText(
                     timeLabels[idx],
@@ -1306,29 +1318,28 @@ fun MultiAreaChart(
         series.forEach { s ->
             if (s.data.size < 2) return@forEach
             val range = (s.maxVal - s.minVal).takeIf { it > 0f } ?: 1f
-            val pts = s.data.mapIndexed { i, v ->
-                val x = padL + (i.toFloat() / (maxPoints - 1).coerceAtLeast(1)) * plotW
-                val clamped = v.coerceIn(s.minVal, s.maxVal)
-                val y = padT + (1f - (clamped - s.minVal) / range) * plotH
-                Offset(x, y)
+
+            linePath.reset()
+            fillPath.reset()
+
+            var prevX = padL
+            var prevY = padT + (1f - (s.data[0].coerceIn(s.minVal, s.maxVal) - s.minVal) / range) * plotH
+            val firstX = prevX
+            linePath.moveTo(prevX, prevY)
+
+            for (i in 1 until s.data.size) {
+                val currX = padL + (i / denom) * plotW
+                val currY = padT + (1f - (s.data[i].coerceIn(s.minVal, s.maxVal) - s.minVal) / range) * plotH
+                val midX = (prevX + currX) * 0.5f
+                linePath.cubicTo(midX, prevY, midX, currY, currX, currY)
+                prevX = currX
+                prevY = currY
             }
 
-            val linePath = Path().apply {
-                moveTo(pts.first().x, pts.first().y)
-                for (i in 1 until pts.size) {
-                    val prev = pts[i - 1]
-                    val curr = pts[i]
-                    val midX = (prev.x + curr.x) / 2f
-                    cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
-                }
-            }
-
-            val fillPath = Path().apply {
-                addPath(linePath)
-                lineTo(pts.last().x, padT + plotH)
-                lineTo(pts.first().x, padT + plotH)
-                close()
-            }
+            fillPath.addPath(linePath)
+            fillPath.lineTo(prevX, padT + plotH)
+            fillPath.lineTo(firstX, padT + plotH)
+            fillPath.close()
 
             drawPath(
                 path = fillPath,
