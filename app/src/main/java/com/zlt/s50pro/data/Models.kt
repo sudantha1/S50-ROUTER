@@ -63,7 +63,15 @@ data class DhcpLeaseEntry(
 data class IpReservationEntry(
     val mac: String,
     val ip: String,
-    val note: String
+    val note: String = ""
+)
+
+data class SpeedLimitRule(
+    val ip: String,
+    val maxSpeed: String,
+    val remark: String,
+    val ippro: String,
+    val enableRule: Boolean
 )
 
 data class WifiBasicConfig(
@@ -291,17 +299,22 @@ data class NetworkConfigUiState(
     val wifi5Adv: WifiAdvanceConfig = WifiAdvanceConfig(workMode = "13", bandwidth = "3"),
     val wifiMsg: String = "",
 
+    // Speed Limit Rules (CMD 25 / CMD 20)
+    val speedLimitRules: List<SpeedLimitRule> = emptyList(),
+    val speedLimitMsg: String = "",
+
     // APN & Profiles
     val apnMain: ApnMainConfig = ApnMainConfig(),
     val apnProfiles: List<ApnProfile> = emptyList(),
     val apnMsg: String = "",
 
-    // DHCP & DNS + Pools + Leases + Reservations
+    // DHCP & DNS + Pools + Leases + Reservations (CMD 115)
     val dhcpDns: DhcpDnsConfig = DhcpDnsConfig(),
     val dhcpMsg: String = "",
     val dhcpPools: List<DhcpPoolInfo> = emptyList(),
     val dhcpLeases: List<DhcpLeaseEntry> = emptyList(),
-    val ipReservations: List<IpReservationEntry> = emptyList()
+    val ipReservations: List<IpReservationEntry> = emptyList(),
+    val resMsg: String = ""
 )
 
 data class V2RayUiState(
