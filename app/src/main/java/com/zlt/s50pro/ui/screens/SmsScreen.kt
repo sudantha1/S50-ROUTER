@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -39,8 +40,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,7 +55,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.RouterUiState
+import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.data.SmsMessage
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.GradientActionButton
@@ -64,18 +67,24 @@ import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.theme.CyberColors
 import com.zlt.s50pro.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 import kotlin.math.ceil
 
 @Composable
 fun SmsScreen(
     state: RouterUiState,
+    tabIdx: Int,
+    onSelectTab: (Int) -> Unit,
     contentPadding: PaddingValues = PaddingValues(14.dp),
+    scrollDirective: ScrollDirective? = null,
+    onConsumeScroll: (Long) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     onFetchBox: (isOutbox: Boolean, page: Int?) -> Unit,
     onMarkRead: (index: String) -> Unit,
     onDeleteSms: (index: String, isOutbox: Boolean) -> Unit,
     onSendSms: (phone: String, content: String, onSuccess: () -> Unit) -> Unit
 ) {
-    var tabIdx by remember { mutableIntStateOf(0) } // 0=Inbox, 1=Outbox, 2=Compose
+    val listState = rememberLazyListState()
     var phoneInput by remember { mutableStateOf("") }
     var contentInput by remember { mutableStateOf("") }
     var readingMsg by remember { mutableStateOf<Pair<SmsMessage, Boolean>?>(null) }
@@ -83,20 +92,29 @@ fun SmsScreen(
 
     val clipboard = LocalClipboardManager.current
 
+    LaunchedEffect(scrollDirective?.id, tabIdx) {
+        if (scrollDirective != null && scrollDirective.tab == AppTab.SMS) {
+            delay(80)
+            listState.animateScrollToItem(if (scrollDirective.sectionKey == "sms_main") 2 else 0)
+            onConsumeScroll(scrollDirective.id)
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(CyberColors.BgMain),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Scrollable Page Header
         item(key = "page_header") {
             ScrollPageHeader(
                 title = "SMS",
                 subtitle = "SMSC ${state.smsSmsc} · ${state.smsInboxTotal} Inbox, ${state.smsOutboxTotal} Outbox",
                 badgeText = if (state.smsUnread > 0) "${state.smsUnread} Unread" else null,
-                badgeColor = CyberColors.Primary
+                badgeColor = CyberColors.Primary,
+                onSearchClick = onOpenSearch
             )
         }
 
@@ -109,11 +127,7 @@ fun SmsScreen(
                 ),
                 selectedIndex = tabIdx,
                 accent = CyberColors.Primary,
-                onSelect = { idx ->
-                    tabIdx = idx
-                    if (idx == 0) onFetchBox(false, null)
-                    else if (idx == 1) onFetchBox(true, null)
-                }
+                onSelect = onSelectTab
             )
         }
 
@@ -187,7 +201,7 @@ fun SmsScreen(
                             onClick = {
                                 onSendSms(phoneInput, contentInput) {
                                     contentInput = ""
-                                    tabIdx = 1
+                                    onSelectTab(1)
                                 }
                             }
                         )
@@ -380,7 +394,7 @@ fun SmsScreen(
                     if (!isOutbox) {
                         TextButton(onClick = {
                             phoneInput = msg.number
-                            tabIdx = 2
+                            onSelectTab(2)
                             readingMsg = null
                         }) {
                             Icon(Icons.Rounded.Reply, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
