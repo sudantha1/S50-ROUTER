@@ -54,6 +54,7 @@ import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.ui.components.FilterChipPill
 import com.zlt.s50pro.ui.components.FloatingGlassMenuOverlay
 import com.zlt.s50pro.ui.components.GlobalSearchOverlay
+import com.zlt.s50pro.ui.components.PulseDot
 import com.zlt.s50pro.ui.components.TelegramFloatingBottomBar
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.screens.DashboardScreen
@@ -129,8 +130,8 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
 
     // When keyboard opens, hide floating bottom bar & shrink bottom inset so active inputs stay cleanly above keyboard
     val screenContentPadding = PaddingValues(
-        start = 14.dp,
-        end = 14.dp,
+        start = 16.dp,
+        end = 16.dp,
         top = statusBarTop + 10.dp,
         bottom = if (isImeVisible) 20.dp else navBarBottom + 104.dp
     )
@@ -314,8 +315,10 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
 
         AlertDialog(
             onDismissRequest = { vm.dismissLoginDialog() },
-            containerColor = CyberColors.BgCard,
-            title = { Text("Router Login & Settings", color = CyberColors.Primary, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
+            title = { Text("Router Login & Settings", color = CyberColors.Violet, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -324,7 +327,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         label = { Text("Username", fontSize = 13.sp) },
                         placeholder = { Text("user", fontSize = 13.sp) },
                         singleLine = true,
-                        shape = RoundedCornerShape(11.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = cyberInputColors()
                     )
@@ -334,7 +337,7 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
                         label = { Text("Password", fontSize = 13.sp) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
-                        shape = RoundedCornerShape(11.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = cyberInputColors()
                     )
@@ -353,9 +356,9 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
             confirmButton = {
                 Button(
                     onClick = { vm.saveCredentialsAndLogin(user, pass) },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.PrimaryDark)
-                ) { Text("Save & Connect", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Primary)
+                ) { Text("Save & Connect", color = Color(0xFF04121A), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { vm.dismissLoginDialog() }) {
@@ -368,7 +371,9 @@ fun ZltS50ProApp(vm: MainViewModel = viewModel()) {
     if (showRebootDialog) {
         AlertDialog(
             onDismissRequest = { showRebootDialog = false },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Reboot ZLT S50?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Are you sure you want to reboot the router? Connection will drop for ~60–90 seconds.", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
@@ -414,13 +419,19 @@ private fun RouterLottieSplashOverlay(statusHint: String) {
                 modifier = Modifier.size(270.dp)
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = statusHint,
-                color = CyberColors.TextMuted,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.4.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PulseDot(color = CyberColors.Primary, size = 7.dp)
+                Text(
+                    text = statusHint,
+                    color = CyberColors.TextMuted,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.4.sp
+                )
+            }
         }
     }
 }
