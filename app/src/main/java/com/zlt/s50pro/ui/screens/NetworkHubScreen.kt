@@ -55,7 +55,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,6 +99,7 @@ import com.zlt.s50pro.ui.components.SectionHeader
 import com.zlt.s50pro.ui.components.SegmentedTabRow
 import com.zlt.s50pro.ui.components.SelectorDropdownRow
 import com.zlt.s50pro.ui.components.SettingSwitchRow
+import com.zlt.s50pro.ui.components.zltSwitchColors
 import com.zlt.s50pro.ui.components.cyberInputColors
 import com.zlt.s50pro.ui.theme.CyberColors
 import kotlinx.coroutines.delay
@@ -162,7 +162,7 @@ fun NetworkHubScreen(
     onSelectSubTab: (Int) -> Unit,
     wifiBandIdx: Int,
     onSelectWifiBand: (Int) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     scrollDirective: ScrollDirective? = null,
     onConsumeScroll: (Long) -> Unit = {},
     onOpenSearch: () -> Unit = {},
@@ -333,7 +333,7 @@ fun NetworkHubScreen(
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
+                            .height(4.dp)
                             .clip(RoundedCornerShape(99.dp)),
                         color = CyberColors.Primary,
                         trackColor = CyberColors.RingTrack
@@ -356,7 +356,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "CONNECTED DEVICES (${filteredClients.size})",
                             icon = Icons.Rounded.Devices,
-                            iconTint = CyberColors.Primary
+                            iconTint = CyberColors.Secondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -405,7 +405,7 @@ fun NetworkHubScreen(
                                 Button(
                                     onClick = onSyncBlacklist,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(9.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                                 ) {
                                     Icon(Icons.Rounded.Sync, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(17.dp))
@@ -439,7 +439,7 @@ fun NetworkHubScreen(
                                 onValueChange = { manualMac = it },
                                 placeholder = { Text("XX:XX:XX:XX:XX:XX", fontSize = 13.5.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -448,7 +448,7 @@ fun NetworkHubScreen(
                                 onValueChange = { manualRemark = it },
                                 placeholder = { Text("Device Name / Remark (optional)", fontSize = 13.5.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -467,7 +467,7 @@ fun NetworkHubScreen(
                                             pendingBlock = Triple(manualMac.trim(), manualRemark.trim(), manualSubcmd)
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.18f))
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(18.dp))
@@ -522,7 +522,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "${if (is5g) "5G" else "2.4G"} WI-FI MANAGER",
                             icon = Icons.Rounded.Wifi,
-                            iconTint = CyberColors.Primary,
+                            iconTint = if (is5g) CyberColors.Violet else CyberColors.Secondary,
                             trailing = {
                                 SmallStatusBadge("Ch ${currentBasic.activeChannel}", CyberColors.Primary)
                             }
@@ -573,7 +573,7 @@ fun NetworkHubScreen(
                                 onValueChange = { if (it.length <= 32) ssid = it },
                                 label = { Text("SSID (Network Name)", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -603,7 +603,7 @@ fun NetworkHubScreen(
                                             )
                                         }
                                     },
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = cyberInputColors()
                                 )
@@ -642,7 +642,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "${if (is5g) "5G" else "2.4G"} RADIO ADVANCE",
                             icon = Icons.Rounded.Tune,
-                            iconTint = CyberColors.Primary,
+                            iconTint = if (is5g) CyberColors.Violet else CyberColors.Secondary,
                             trailing = {
                                 CompactIconBox(
                                     icon = Icons.Rounded.Refresh,
@@ -716,14 +716,14 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "SPEED LIMIT RULES (${configState.speedLimitRules.size})",
                             icon = Icons.Rounded.Speed,
-                            iconTint = CyberColors.Secondary,
+                            iconTint = CyberColors.Warning,
                             trailing = {
                                 if (configState.speedLimitRules.isNotEmpty()) {
                                     Button(
                                         onClick = { confirmClearSl = true },
                                         enabled = !configState.isSaving,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                                        shape = RoundedCornerShape(9.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                                     ) {
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
@@ -812,12 +812,7 @@ fun NetworkHubScreen(
                                                 checked = rule.enableRule,
                                                 enabled = !configState.isSaving,
                                                 onCheckedChange = { onToggleSpeedLimit(idx, it) },
-                                                colors = SwitchDefaults.colors(
-                                                    checkedThumbColor = Color.White,
-                                                    checkedTrackColor = CyberColors.Secondary,
-                                                    uncheckedThumbColor = Color.White,
-                                                    uncheckedTrackColor = CyberColors.RingTrack
-                                                )
+                                                colors = zltSwitchColors(CyberColors.Warning)
                                             )
                                         }
 
@@ -838,7 +833,7 @@ fun NetworkHubScreen(
                                                 },
                                                 enabled = !configState.isSaving,
                                                 contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp),
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = RoundedCornerShape(10.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Primary.copy(alpha = 0.14f))
                                             ) {
                                                 Icon(Icons.Rounded.Edit, contentDescription = null, tint = CyberColors.Primary, modifier = Modifier.size(15.dp))
@@ -858,7 +853,7 @@ fun NetworkHubScreen(
                                                 },
                                                 enabled = !configState.isSaving,
                                                 contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp),
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = RoundedCornerShape(10.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                                             ) {
                                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
@@ -902,7 +897,7 @@ fun NetworkHubScreen(
                                 label = { Text("Target IP Address", fontSize = 13.sp) },
                                 placeholder = { Text("e.g. 192.168.8.124", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -915,7 +910,7 @@ fun NetworkHubScreen(
                                 placeholder = { Text("e.g. 500 (≈ 4 Mbps)", fontSize = 13.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -926,7 +921,7 @@ fun NetworkHubScreen(
                                 label = { Text("Remark (Optional)", fontSize = 13.sp) },
                                 placeholder = { Text("e.g. Guest Phone", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1013,7 +1008,7 @@ fun NetworkHubScreen(
                                 label = { Text("Primary DNS", fontSize = 13.sp) },
                                 placeholder = { Text("e.g. 192.168.8.1 or Blocky IP", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1024,7 +1019,7 @@ fun NetworkHubScreen(
                                 label = { Text("Secondary DNS (Optional)", fontSize = 13.sp) },
                                 placeholder = { Text("Backup DNS IP", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1035,7 +1030,7 @@ fun NetworkHubScreen(
                                     onValueChange = { lanIp = it },
                                     label = { Text("LAN IP", fontSize = 12.sp) },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f),
                                     colors = cyberInputColors()
                                 )
@@ -1044,7 +1039,7 @@ fun NetworkHubScreen(
                                     onValueChange = { netMask = it },
                                     label = { Text("Subnet Mask", fontSize = 12.sp) },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f),
                                     colors = cyberInputColors()
                                 )
@@ -1056,7 +1051,7 @@ fun NetworkHubScreen(
                                     onValueChange = { ipBegin = it },
                                     label = { Text("Pool Start IP", fontSize = 12.sp) },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f),
                                     colors = cyberInputColors()
                                 )
@@ -1065,7 +1060,7 @@ fun NetworkHubScreen(
                                     onValueChange = { ipEnd = it },
                                     label = { Text("Pool End IP", fontSize = 12.sp) },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f),
                                     colors = cyberInputColors()
                                 )
@@ -1077,7 +1072,7 @@ fun NetworkHubScreen(
                                 label = { Text("Lease Time (Hours)", fontSize = 13.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1105,14 +1100,14 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "IP RESERVATION (${configState.ipReservations.size})",
                             icon = Icons.Rounded.Shield,
-                            iconTint = CyberColors.Secondary,
+                            iconTint = CyberColors.Violet,
                             trailing = {
                                 if (configState.ipReservations.isNotEmpty()) {
                                     Button(
                                         onClick = { confirmClearRes = true },
                                         enabled = !configState.isSaving,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                                        shape = RoundedCornerShape(9.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                                     ) {
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(16.dp))
@@ -1239,7 +1234,7 @@ fun NetworkHubScreen(
                                 label = { Text("IP Address", fontSize = 13.sp) },
                                 placeholder = { Text("e.g. 192.168.8.124", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1249,7 +1244,7 @@ fun NetworkHubScreen(
                                 label = { Text("MAC Address", fontSize = 13.sp) },
                                 placeholder = { Text("e.g. DA:8A:8A:FE:68:24", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1327,7 +1322,7 @@ fun NetworkHubScreen(
                                 label = { Text("MTU (IPv4: 576–1500 · IPv6: 1280–1500)", fontSize = 12.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = cyberInputColors()
                             )
@@ -1359,13 +1354,13 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "APN PROFILES (${configState.apnProfiles.size})",
                             icon = Icons.Rounded.ViewList,
-                            iconTint = CyberColors.Secondary,
+                            iconTint = CyberColors.Violet,
                             trailing = {
                                 Button(
                                     onClick = { confirmResetApn = true },
                                     enabled = !configState.isSaving,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(9.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                                 ) {
                                     Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
@@ -1387,9 +1382,9 @@ fun NetworkHubScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(11.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(bg)
-                                            .border(1.dp, border, RoundedCornerShape(11.dp))
+                                            .border(1.dp, border, RoundedCornerShape(12.dp))
                                             .padding(12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
@@ -1407,7 +1402,7 @@ fun NetworkHubScreen(
                                                     onClick = { onSetDefaultApn(idx) },
                                                     enabled = !configState.isSaving,
                                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                                    shape = RoundedCornerShape(9.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                                                 ) {
                                                     Text("Set Default", color = CyberColors.Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1444,7 +1439,7 @@ fun NetworkHubScreen(
                                 onValueChange = { newApnName = it },
                                 placeholder = { Text("Profile Name", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
                                 colors = cyberInputColors()
                             )
@@ -1453,7 +1448,7 @@ fun NetworkHubScreen(
                                 onValueChange = { newApnVal = it },
                                 placeholder = { Text("APN (e.g. htwap)", fontSize = 13.sp) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
                                 colors = cyberInputColors()
                             )
@@ -1468,7 +1463,7 @@ fun NetworkHubScreen(
                                 newApnVal = ""
                             },
                             enabled = !configState.isSaving,
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(44.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                         ) {
@@ -1532,7 +1527,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "DHCP LEASES (${configState.dhcpLeases.size})",
                             icon = Icons.Rounded.SettingsEthernet,
-                            iconTint = CyberColors.Primary
+                            iconTint = CyberColors.Secondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -1544,9 +1539,9 @@ fun NetworkHubScreen(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(11.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(CyberColors.BgInner)
-                                            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(11.dp))
+                                            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(12.dp))
                                             .padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -1571,7 +1566,7 @@ fun NetworkHubScreen(
                         SectionHeader(
                             title = "IP RESERVATIONS (${configState.ipReservations.size})",
                             icon = Icons.Rounded.Shield,
-                            iconTint = CyberColors.Secondary,
+                            iconTint = CyberColors.Violet,
                             trailing = {
                                 TextButton(onClick = { onSelectSubTab(2) }) {
                                     Text("Manage", color = CyberColors.Primary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
@@ -1600,7 +1595,9 @@ fun NetworkHubScreen(
         val display = if (host.isNotBlank() && host != "*") host else mac
         AlertDialog(
             onDismissRequest = { pendingBlock = null },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Block Device?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Block \"$display\" ($mac) on $bandLabel Wi-Fi?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
@@ -1623,7 +1620,9 @@ fun NetworkHubScreen(
     if (confirmResetApn) {
         AlertDialog(
             onDismissRequest = { confirmResetApn = false },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Reset APN List?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Restore APN profiles to factory defaults?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
@@ -1644,7 +1643,9 @@ fun NetworkHubScreen(
     if (confirmClearSl) {
         AlertDialog(
             onDismissRequest = { confirmClearSl = false },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Clear All Speed Limits?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Remove all ${configState.speedLimitRules.size} speed limit rules and apply changes?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
@@ -1666,7 +1667,9 @@ fun NetworkHubScreen(
     if (confirmClearRes) {
         AlertDialog(
             onDismissRequest = { confirmClearRes = false },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Delete All Reservations?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Delete all ${configState.ipReservations.size} static IP reservations?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
@@ -1700,11 +1703,11 @@ private fun CompactIconBox(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(40.dp)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(10.dp))
+            .border(1.dp, border, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -1730,12 +1733,12 @@ private fun InlineCopyText(
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(if (copied) CyberColors.Secondary.copy(alpha = 0.14f) else CyberColors.BgCardElevated.copy(alpha = 0.6f))
             .border(
                 1.dp,
                 if (copied) CyberColors.Secondary.copy(alpha = 0.45f) else CyberColors.BorderSubtle,
-                RoundedCornerShape(7.dp)
+                RoundedCornerShape(10.dp)
             )
             .clickable(enabled = value.isNotBlank() && value != "-") {
                 clipboard.setText(AnnotatedString(value))
@@ -1768,9 +1771,9 @@ private fun InfoBanner(text: String, color: Color) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(11.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
         Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -1781,9 +1784,9 @@ private fun InfoBanner(text: String, color: Color) {
 private fun SmallStatusBadge(text: String, color: Color) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(text, color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, softWrap = false)
@@ -1797,9 +1800,9 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(CyberColors.BgInner)
-            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(13.dp))
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(12.dp))
             .padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
@@ -1816,7 +1819,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(CyberColors.BgCardElevated),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1845,7 +1848,7 @@ private fun ClientRowCard(client: WifiClient, onBlock: () -> Unit) {
             Button(
                 onClick = onBlock,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(9.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.18f))
             ) {
                 Icon(Icons.Rounded.Block, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
@@ -1957,7 +1960,7 @@ private fun BlockedRowCard(entry: BlockedEntry, onUnblock: () -> Unit) {
         Button(
             onClick = onUnblock,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            shape = RoundedCornerShape(9.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Secondary.copy(alpha = 0.18f))
         ) {
             Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
