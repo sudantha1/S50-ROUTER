@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.data.ScrollDirective
+import com.zlt.s50pro.ui.components.AccentBadge
 import com.zlt.s50pro.ui.components.AnimatedMetricBar
 import com.zlt.s50pro.ui.components.CircularRingGauge
 import com.zlt.s50pro.ui.components.CopyableKeyValueRow
@@ -58,7 +58,7 @@ fun DeviceWanScreen(
     state: RouterUiState,
     subTab: Int,
     onSelectSubTab: (Int) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     scrollDirective: ScrollDirective? = null,
     onConsumeScroll: (Long) -> Unit = {},
     onOpenSearch: () -> Unit = {}
@@ -90,9 +90,21 @@ fun DeviceWanScreen(
     }
 
     val cpuPct = (state.cpuUsage ?: 0f).coerceIn(0f, 100f)
-    val cpuColor = if (cpuPct >= 80f) CyberColors.Danger else CyberColors.Primary
-    val ramColor = if (state.memUsedPercent >= 85) CyberColors.Danger else CyberColors.Secondary
-    val flashColor = if (state.flashUsedPercent >= 88) CyberColors.Danger else CyberColors.Primary
+    val cpuColor = when {
+        cpuPct >= 80f -> CyberColors.Danger
+        cpuPct >= 60f -> CyberColors.Warning
+        else -> CyberColors.Primary
+    }
+    val ramColor = when {
+        state.memUsedPercent >= 85 -> CyberColors.Danger
+        state.memUsedPercent >= 70 -> CyberColors.Warning
+        else -> CyberColors.Secondary
+    }
+    val flashColor = when {
+        state.flashUsedPercent >= 88 -> CyberColors.Danger
+        state.flashUsedPercent >= 75 -> CyberColors.Warning
+        else -> CyberColors.Violet
+    }
 
     LazyColumn(
         state = listState,
@@ -107,7 +119,7 @@ fun DeviceWanScreen(
                 title = "Device",
                 subtitle = "${state.boardModel} · FW ${state.fwVersion}",
                 badgeText = state.simSlot,
-                badgeColor = CyberColors.Secondary,
+                badgeColor = CyberColors.Warning,
                 onSearchClick = onOpenSearch
             )
         }
@@ -132,17 +144,7 @@ fun DeviceWanScreen(
                             title = "SYSTEM RUNTIME",
                             icon = Icons.Rounded.Schedule,
                             iconTint = CyberColors.Primary,
-                            trailing = {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(CyberColors.Secondary.copy(alpha = 0.14f))
-                                        .border(1.dp, CyberColors.Secondary.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(state.systemKernel, color = CyberColors.Secondary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
+                            trailing = { AccentBadge(text = state.systemKernel, color = CyberColors.Secondary) }
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(
@@ -154,9 +156,8 @@ fun DeviceWanScreen(
                                 Text(
                                     text = state.runningTimeClock,
                                     color = CyberColors.Primary,
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = FontFamily.Monospace
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
                                     text = "Load Avg: ${state.cpuLoadAvg}",
@@ -195,7 +196,7 @@ fun DeviceWanScreen(
                     SectionHeader(
                         title = "HARDWARE TELEMETRY",
                         icon = Icons.Rounded.Memory,
-                        iconTint = CyberColors.Primary
+                        iconTint = CyberColors.Violet
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -292,14 +293,14 @@ fun DeviceWanScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "${String.format(Locale.US, "%.1f", usedFlMb)} / ${String.format(Locale.US, "%.1f", totalFlMb)} MB",
-                            color = CyberColors.Primary,
+                            color = CyberColors.Violet,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    AnimatedMetricBar(state.flashUsedPercent, CyberColors.PrimaryDark, CyberColors.Primary)
+                    AnimatedMetricBar(state.flashUsedPercent, CyberColors.VioletDark, CyberColors.Violet)
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
                         text = "ubi0 Userdata: ${state.flashUsedKb} kB · Free: ${state.flashAvailKb} kB",
@@ -311,7 +312,7 @@ fun DeviceWanScreen(
 
             item(key = "device_version") {
                 CyberCard {
-                    SectionHeader("DEVICE & VERSION INFO", Icons.Rounded.Storage, CyberColors.Primary)
+                    SectionHeader("DEVICE & VERSION INFO", Icons.Rounded.Storage, CyberColors.Warning)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -333,17 +334,7 @@ fun DeviceWanScreen(
                         title = "MODEM & SIM INFO",
                         icon = Icons.Rounded.SimCard,
                         iconTint = CyberColors.Secondary,
-                        trailing = {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(CyberColors.Secondary.copy(alpha = 0.14f))
-                                    .border(1.dp, CyberColors.Secondary.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(state.simSlot, color = CyberColors.Secondary, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        trailing = { AccentBadge(text = state.simSlot, color = CyberColors.Secondary) }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -397,20 +388,22 @@ fun DeviceWanScreen(
             }
 
             item(key = "ca_status") {
-                CyberCard(borderColor = if (state.caActive) CyberColors.Secondary.copy(alpha = 0.4f) else CyberColors.Border) {
+                CyberCard(borderColor = if (state.caActive) CyberColors.Violet.copy(alpha = 0.4f) else CyberColors.Border) {
                     SectionHeader(
                         title = "CARRIER AGGREGATION (CA)",
                         icon = Icons.Rounded.Bolt,
-                        iconTint = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted,
+                        iconTint = if (state.caActive) CyberColors.Violet else CyberColors.TextMuted,
                         trailing = {
-                            val c = if (state.caActive) CyberColors.Secondary else CyberColors.TextMuted
-                            Text(if (state.caActive) "ACTIVE" else "INACTIVE", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            AccentBadge(
+                                text = if (state.caActive) "ACTIVE" else "INACTIVE",
+                                color = if (state.caActive) CyberColors.Violet else CyberColors.TextMuted
+                            )
                         }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KeyValueRow("CA Combination", state.caCombo, CyberColors.Secondary)
+                        KeyValueRow("CA Combination", state.caCombo, CyberColors.Violet)
                         KeyValueRow("Sec PCI / EARFCN", "${state.secPci.ifEmpty { "-" }} / ${state.secFreq.ifEmpty { "-" }}")
                         KeyValueRow("Sec RSRP / RSSI", "${state.secRsrp.ifEmpty { "-" }} dBm / ${state.secRssi.ifEmpty { "-" }} dBm")
                         KeyValueRow("Sec SINR / RSRQ", "${state.secSinr.ifEmpty { "-" }} dB / ${state.secRsrq.ifEmpty { "-" }} dB")
