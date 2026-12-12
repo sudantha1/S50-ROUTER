@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -753,10 +755,13 @@ fun CircularRingGauge(
         }
 
         Box(
-            modifier = Modifier.size(ringSize),
+            modifier = Modifier
+                .widthIn(max = ringSize)
+                .fillMaxWidth()
+                .aspectRatio(1f),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(ringSize)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 val p = animProgressState.value
                 val strokePx = strokeWidth.toPx()
                 val pad = strokePx / 2f + 3.dp.toPx()
@@ -810,7 +815,7 @@ fun CircularRingGauge(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 10.dp)
+                modifier = Modifier.padding(horizontal = 6.dp)
             ) {
                 if (label.isNotEmpty()) {
                     Text(
@@ -825,7 +830,7 @@ fun CircularRingGauge(
                 Text(
                     text = valueText,
                     color = CyberColors.TextMain,
-                    fontSize = 24.sp,
+                    fontSize = (ringSize.value * 0.22f).sp,
                     fontWeight = FontWeight.ExtraBold,
                     style = ZltText.Tnum,
                     maxLines = 1,
