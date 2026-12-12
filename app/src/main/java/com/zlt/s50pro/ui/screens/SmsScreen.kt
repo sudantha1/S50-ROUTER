@@ -59,6 +59,7 @@ import com.zlt.s50pro.data.AppTab
 import com.zlt.s50pro.data.RouterUiState
 import com.zlt.s50pro.data.ScrollDirective
 import com.zlt.s50pro.data.SmsMessage
+import com.zlt.s50pro.ui.components.AccentBadge
 import com.zlt.s50pro.ui.components.CyberCard
 import com.zlt.s50pro.ui.components.GradientActionButton
 import com.zlt.s50pro.ui.components.ScrollPageHeader
@@ -75,7 +76,7 @@ fun SmsScreen(
     state: RouterUiState,
     tabIdx: Int,
     onSelectTab: (Int) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     scrollDirective: ScrollDirective? = null,
     onConsumeScroll: (Long) -> Unit = {},
     onOpenSearch: () -> Unit = {},
@@ -113,7 +114,7 @@ fun SmsScreen(
                 title = "SMS",
                 subtitle = "SMSC ${state.smsSmsc} · ${state.smsInboxTotal} Inbox, ${state.smsOutboxTotal} Outbox",
                 badgeText = if (state.smsUnread > 0) "${state.smsUnread} Unread" else null,
-                badgeColor = CyberColors.Primary,
+                badgeColor = CyberColors.Secondary,
                 onSearchClick = onOpenSearch
             )
         }
@@ -126,7 +127,7 @@ fun SmsScreen(
                     "Compose" to Icons.Rounded.Edit
                 ),
                 selectedIndex = tabIdx,
-                accent = CyberColors.Primary,
+                accent = CyberColors.Secondary,
                 onSelect = onSelectTab
             )
         }
@@ -136,15 +137,15 @@ fun SmsScreen(
                 SectionHeader(
                     title = "MESSAGES",
                     icon = Icons.Rounded.Sms,
-                    iconTint = CyberColors.Primary,
+                    iconTint = CyberColors.Secondary,
                     trailing = {
                         Button(
                             onClick = {
                                 onFetchBox(false, null)
                                 onFetchBox(true, null)
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(9.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(17.dp))
@@ -156,7 +157,7 @@ fun SmsScreen(
 
                 if (state.smsActionMsg.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(state.smsActionMsg, color = CyberColors.Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(state.smsActionMsg, color = CyberColors.Secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -171,7 +172,7 @@ fun SmsScreen(
                             label = { Text("Recipient Number", fontSize = 13.sp) },
                             placeholder = { Text("e.g. 0760519801 or 5555", fontSize = 13.sp) },
                             singleLine = true,
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                             colors = cyberInputColors()
                         )
@@ -182,7 +183,7 @@ fun SmsScreen(
                             label = { Text("Message Content", fontSize = 13.sp) },
                             minLines = 4,
                             maxLines = 6,
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                             colors = cyberInputColors()
                         )
@@ -196,7 +197,7 @@ fun SmsScreen(
                         GradientActionButton(
                             text = if (state.isSendingSms) "Sending SMS..." else "Send SMS",
                             icon = Icons.Rounded.Send,
-                            colors = listOf(CyberColors.PrimaryDark, CyberColors.Primary),
+                            colors = listOf(CyberColors.SecondaryDark, CyberColors.Secondary),
                             enabled = !state.isSendingSms,
                             onClick = {
                                 onSendSms(phoneInput, contentInput) {
@@ -220,8 +221,8 @@ fun SmsScreen(
                         if (!isOutbox) {
                             Button(
                                 onClick = { onMarkRead("READ ALL") },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(9.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Secondary.copy(alpha = 0.16f))
                             ) {
                                 Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = CyberColors.Secondary, modifier = Modifier.size(17.dp))
@@ -231,8 +232,8 @@ fun SmsScreen(
                         }
                         Button(
                             onClick = { confirmClearBox = isOutbox },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(9.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Danger.copy(alpha = 0.16f))
                         ) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = CyberColors.Danger, modifier = Modifier.size(17.dp))
@@ -258,10 +259,10 @@ fun SmsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (unread) CyberColors.Primary.copy(alpha = 0.06f) else CyberColors.BgInner)
+                                        .background(if (unread) CyberColors.Secondary.copy(alpha = 0.07f) else CyberColors.BgInner)
                                         .border(
                                             1.dp,
-                                            if (unread) CyberColors.Primary.copy(alpha = 0.35f) else CyberColors.BorderSubtle,
+                                            if (unread) CyberColors.Secondary.copy(alpha = 0.38f) else CyberColors.BorderSubtle,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable {
@@ -281,14 +282,7 @@ fun SmsScreen(
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             if (unread) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(6.dp))
-                                                        .background(CyberColors.Primary.copy(alpha = 0.18f))
-                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                ) {
-                                                    Text("NEW", color = CyberColors.Primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                                                }
+                                                AccentBadge(text = "NEW", color = CyberColors.Secondary)
                                             }
                                             Text(
                                                 text = msg.number,
@@ -329,8 +323,8 @@ fun SmsScreen(
                             Button(
                                 onClick = { onFetchBox(isOutbox, page - 1) },
                                 enabled = page > 1,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(9.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                             ) {
                                 Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = CyberColors.TextMain, modifier = Modifier.size(18.dp))
@@ -339,8 +333,8 @@ fun SmsScreen(
                             Button(
                                 onClick = { onFetchBox(isOutbox, page + 1) },
                                 enabled = page < totalPages,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(9.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberColors.BgCardElevated)
                             ) {
                                 Text("Next", color = CyberColors.TextMain, fontSize = 12.5.sp)
@@ -356,12 +350,14 @@ fun SmsScreen(
     readingMsg?.let { (msg, isOutbox) ->
         AlertDialog(
             onDismissRequest = { readingMsg = null },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = {
                 Column {
                     Text(
                         text = if (isOutbox) "To: ${msg.number}" else "From: ${msg.number}",
-                        color = CyberColors.Primary,
+                        color = if (isOutbox) CyberColors.Primary else CyberColors.Secondary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -376,9 +372,9 @@ fun SmsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(CyberColors.BgMain)
-                        .border(1.dp, CyberColors.Border, RoundedCornerShape(11.dp))
+                        .border(1.dp, CyberColors.Border, RoundedCornerShape(12.dp))
                         .padding(13.dp)
                 ) {
                     Text(msg.content, color = CyberColors.TextMain, fontSize = 14.sp, lineHeight = 21.sp)
@@ -423,7 +419,9 @@ fun SmsScreen(
     confirmClearBox?.let { isOutbox ->
         AlertDialog(
             onDismissRequest = { confirmClearBox = null },
-            containerColor = CyberColors.BgCard,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = CyberColors.BgCardElevated,
+            tonalElevation = 0.dp,
             title = { Text("Clear ${if (isOutbox) "Outbox" else "Inbox"}?", color = CyberColors.Danger, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Delete ALL messages in ${if (isOutbox) "Outbox" else "Inbox"}?", color = CyberColors.TextMain, fontSize = 14.sp) },
             confirmButton = {
