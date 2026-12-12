@@ -193,8 +193,8 @@ fun GlobalSearchOverlay(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-                .height(50.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .height(52.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(CyberColors.BgCardElevated)
                 .border(1.dp, CyberColors.Border, RoundedCornerShape(26.dp))
@@ -294,7 +294,7 @@ fun GlobalSearchOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SearchCat.entries.forEach { cat ->
@@ -432,20 +432,20 @@ private fun SearchResultRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(CyberColors.BgCard)
-            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .padding(horizontal = 13.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(entry.tint.copy(alpha = 0.13f))
-                .border(1.dp, entry.tint.copy(alpha = 0.28f), RoundedCornerShape(11.dp)),
+                .border(1.dp, entry.tint.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(entry.icon, contentDescription = null, tint = entry.tint, modifier = Modifier.size(21.dp))
@@ -467,9 +467,9 @@ private fun SearchResultRow(
                 )
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(CyberColors.BgInner)
-                        .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(6.dp))
+                        .border(1.dp, CyberColors.BorderSubtle, RoundedCornerShape(10.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -518,7 +518,7 @@ private fun buildSearchIndex(
                 category = SearchCat.CLIENTS,
                 keywords = "client device phone laptop connected wifi $name ${c.ip} ${c.mac} ${c.ssid} ${c.band}",
                 icon = Icons.Rounded.Smartphone,
-                tint = if (c.band == "5G") CyberColors.Secondary else CyberColors.Primary,
+                tint = if (c.band == "5G") CyberColors.Violet else CyberColors.Secondary,
                 target = NavTarget(AppTab.NETWORK, subTab = 0, sectionKey = "connected_clients")
             )
         )
@@ -536,7 +536,7 @@ private fun buildSearchIndex(
                 category = SearchCat.WIFI,
                 keywords = "speed limit rule bandwidth throttle kb mbps ${r.ip} ${r.remark} ${r.maxSpeed}",
                 icon = Icons.Rounded.Speed,
-                tint = CyberColors.Secondary,
+                tint = CyberColors.Primary,
                 target = NavTarget(AppTab.NETWORK, subTab = 1, sectionKey = "speed_limit_rules")
             )
         )
@@ -570,7 +570,7 @@ private fun buildSearchIndex(
                 category = SearchCat.V2RAY,
                 keywords = "v2ray xray vless vmess trojan profile proxy server ${p.name} ${p.server} ${p.protocol} ${p.network}",
                 icon = Icons.Rounded.VpnKey,
-                tint = if (p.current) CyberColors.Secondary else CyberColors.Primary,
+                tint = if (p.current) CyberColors.Secondary else CyberColors.Violet,
                 target = NavTarget(AppTab.V2RAY, sectionKey = "v2_profiles")
             )
         )
@@ -600,7 +600,7 @@ private fun buildSearchIndex(
             category = SearchCat.WIFI,
             keywords = "speed limit throttle bandwidth qos max speed kb mbps firewall rule",
             icon = Icons.Rounded.Speed,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Primary,
             target = NavTarget(AppTab.NETWORK, subTab = 1, sectionKey = "speed_limit_rules"),
             quickPin = true
         )
@@ -628,7 +628,7 @@ private fun buildSearchIndex(
             category = SearchCat.APN_DNS,
             keywords = "dns primary secondary blocky nextdns adguard dhcp lan ip subnet mask pool lease time",
             icon = Icons.Rounded.Dns,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.NETWORK, subTab = 2, sectionKey = "dhcp_dns"),
             quickPin = true
         )
@@ -656,7 +656,7 @@ private fun buildSearchIndex(
             category = SearchCat.WIFI,
             keywords = "wifi 5g 5ghz ssid password key optimization band steering wpa2 wpa3 broadcast",
             icon = Icons.Rounded.Wifi,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Primary,
             target = NavTarget(AppTab.NETWORK, subTab = 1, wifiBandIdx = 1, sectionKey = "wifi_basic"),
             quickPin = true
         )
@@ -683,7 +683,7 @@ private fun buildSearchIndex(
             category = SearchCat.WIFI,
             keywords = "5g advance channel 36 40 44 48 bandwidth 80mhz tx power wmm 11ac dfs",
             icon = Icons.Rounded.Tune,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Primary,
             target = NavTarget(AppTab.NETWORK, subTab = 1, wifiBandIdx = 1, sectionKey = "wifi_adv")
         )
     )
@@ -696,7 +696,7 @@ private fun buildSearchIndex(
             category = SearchCat.CLIENTS,
             keywords = "connected clients devices users phones ip mac copy block",
             icon = Icons.Rounded.Devices,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.NETWORK, subTab = 0, sectionKey = "connected_clients"),
             quickPin = true
         )
@@ -723,7 +723,7 @@ private fun buildSearchIndex(
             category = SearchCat.APN_DNS,
             keywords = "apn nat mtu pdp ipv4 ipv6 internet cellular",
             icon = Icons.Rounded.Public,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.NETWORK, subTab = 2, sectionKey = "apn_main")
         )
     )
@@ -749,7 +749,7 @@ private fun buildSearchIndex(
             category = SearchCat.APN_DNS,
             keywords = "lan dhcp pool br0 br1 br2 gateway subnet interface",
             icon = Icons.Rounded.Hub,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.NETWORK, subTab = 3, sectionKey = "dhcp_pools")
         )
     )
@@ -762,7 +762,7 @@ private fun buildSearchIndex(
             category = SearchCat.APN_DNS,
             keywords = "dhcp leases ip mac hostname expire",
             icon = Icons.Rounded.SettingsEthernet,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.NETWORK, subTab = 3, sectionKey = "dhcp_leases")
         )
     )
@@ -775,7 +775,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "signal rssi rsrp rsrq sinr lte 4g strength dbm antenna",
             icon = Icons.Rounded.SignalCellularAlt,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Primary,
             target = NavTarget(AppTab.HOME, sectionKey = "lte_signal_rings")
         )
     )
@@ -814,7 +814,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "cpu ram memory flash storage tmpfs ubi0 uptime runtime load kernel",
             icon = Icons.Rounded.Memory,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 0, sectionKey = "hw_rings")
         )
     )
@@ -827,7 +827,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "firmware hardware software version serial number sn model build kernel",
             icon = Icons.Rounded.Storage,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 0, sectionKey = "device_version")
         )
     )
@@ -840,7 +840,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "imei imsi iccid msisdn phone number sim slot modem module copy",
             icon = Icons.Rounded.SimCard,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 0, sectionKey = "modem_sim"),
             quickPin = true
         )
@@ -854,7 +854,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "wan cell id enodeb pci earfcn tac ecgi plmn mcs cqi qam bler roaming",
             icon = Icons.Rounded.CellTower,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 1, sectionKey = "wan_params")
         )
     )
@@ -867,7 +867,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "ca carrier aggregation secondary combo lte+ 4g+",
             icon = Icons.Rounded.Bolt,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 1, sectionKey = "ca_status")
         )
     )
@@ -880,7 +880,7 @@ private fun buildSearchIndex(
             category = SearchCat.DEVICE,
             keywords = "traffic data usage historical startup gb mb",
             icon = Icons.Rounded.DataUsage,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Warning,
             target = NavTarget(AppTab.DEVICE, subTab = 1, sectionKey = "business_traffic")
         )
     )
@@ -893,7 +893,7 @@ private fun buildSearchIndex(
             category = SearchCat.V2RAY,
             keywords = "v2ray xray tun2socks start stop restart service proxy vpn",
             icon = Icons.Rounded.Terminal,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Violet,
             target = NavTarget(AppTab.V2RAY, sectionKey = "v2_controls"),
             quickPin = true
         )
@@ -907,7 +907,7 @@ private fun buildSearchIndex(
             category = SearchCat.V2RAY,
             keywords = "public ip exit country ping latency ms speed test v2ray",
             icon = Icons.Rounded.Public,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Violet,
             target = NavTarget(AppTab.V2RAY, sectionKey = "v2_kpis")
         )
     )
@@ -920,7 +920,7 @@ private fun buildSearchIndex(
             category = SearchCat.V2RAY,
             keywords = "udp routes autostart boot v2ray xray toggle config",
             icon = Icons.Rounded.Tune,
-            tint = CyberColors.Secondary,
+            tint = CyberColors.Violet,
             target = NavTarget(AppTab.V2RAY, sectionKey = "v2_config")
         )
     )
@@ -933,7 +933,7 @@ private fun buildSearchIndex(
             category = SearchCat.V2RAY,
             keywords = "import link vless vmess trojan add server config v2ray",
             icon = Icons.Rounded.Download,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Violet,
             target = NavTarget(AppTab.V2RAY, sectionKey = "v2_import")
         )
     )
@@ -946,7 +946,7 @@ private fun buildSearchIndex(
             category = SearchCat.SMS,
             keywords = "sms inbox outbox messages otp read delete",
             icon = Icons.Rounded.Sms,
-            tint = CyberColors.Primary,
+            tint = CyberColors.Secondary,
             target = NavTarget(AppTab.SMS, subTab = 0, sectionKey = "sms_main")
         )
     )
@@ -1001,7 +1001,7 @@ private fun buildSearchIndex(
                 category = SearchCat.SMS,
                 keywords = "sms message otp ${msg.number} ${msg.content}",
                 icon = Icons.Rounded.Sms,
-                tint = CyberColors.Primary,
+                tint = CyberColors.Secondary,
                 target = NavTarget(AppTab.SMS, subTab = 0, sectionKey = "sms_main")
             )
         )
